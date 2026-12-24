@@ -111,7 +111,7 @@ verijob_ai/
 
 ## 5. Deploying to Vercel (Advanced Serverless + Supabase Setup)
 
-- `api/index.py` exposes the WSGI `app` entrypoint and `vercel.json` configures modern `functions` (`maxDuration: 30`), `rewrites`, edge static caching headers (`/static/*`), and `ProxyFix` reverse-proxy handling.
+- `vercel.json` routes all dynamic pages and `/static/*` (with CDN edge caching headers) cleanly through `app.py` (`@vercel/python`), while `api/index.py` also exposes `app` for WSGI compatibility and `app.py` applies `ProxyFix` reverse-proxy handling.
 - `requirements.txt` excludes `torch`, `torchvision`, `easyocr`, and `opencv-python` so the serverless function bundle stays well under Vercel's 500 MB ceiling while retaining the full **Scikit-learn TF-IDF ML fraud detector**.
 - `.python-version` pins Python `3.12`, and `vercel.json` + `.vercelignore` omit local caches (`uploads/`, `tests/`, `instance/`, `easyocr_models/`).
 - Set the following in Vercel **Project Settings &rarr; Environment Variables** (or install the official **Supabase Marketplace Integration**, whose `POSTGRES_URL` / `POSTGRES_PRISMA_URL` / `SUPABASE_SERVICE_ROLE_KEY` variables are detected and sanitized automatically):
