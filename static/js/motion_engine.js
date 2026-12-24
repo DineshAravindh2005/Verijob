@@ -14,18 +14,11 @@
      -------------------------------------------------------------------------- */
   function initScrollDynamics() {
     const navbar = document.querySelector(".navbar");
-    const root = document.documentElement;
     let ticking = false;
 
     function applyScrollState() {
       ticking = false;
       const y = window.scrollY || window.pageYOffset || 0;
-      const docHeight = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight
-      );
-      const progress = Math.min(1, Math.max(0, y / docHeight));
-      root.style.setProperty("--scroll-p", progress.toFixed(4));
       if (navbar) {
         navbar.classList.toggle("scrolled", y > 24);
       }
@@ -114,119 +107,7 @@
     items.forEach((el) => observer.observe(el));
   }
 
-  /* --------------------------------------------------------------------------
-     3. Subtle Ambient Constellation Particle Canvas in Hero
-     -------------------------------------------------------------------------- */
-  function initHeroConstellation() {
-    const canvas = document.getElementById("heroAuroraCanvas");
-    if (!canvas || prefersReduced) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let width = 0;
-    let height = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pointer = { x: 0.5, y: 0.4, active: false };
-    const nodes = [];
-    const NODE_COUNT = 34;
-
-    function resize() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      width = Math.max(320, rect.width);
-      height = Math.max(320, rect.height);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    for (let i = 0; i < NODE_COUNT; i++) {
-      nodes.push({
-        x: Math.random(),
-        y: Math.random(),
-        vx: (Math.random() - 0.5) * 0.00028,
-        vy: (Math.random() - 0.5) * 0.00028,
-        r: 1.1 + Math.random() * 1.6,
-        gold: i % 3 === 0,
-      });
-    }
-
-    window.addEventListener("resize", resize, { passive: true });
-    canvas.parentElement.addEventListener(
-      "mousemove",
-      (e) => {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        pointer.x = (e.clientX - rect.left) / Math.max(1, rect.width);
-        pointer.y = (e.clientY - rect.top) / Math.max(1, rect.height);
-        pointer.active = true;
-      },
-      { passive: true }
-    );
-    canvas.parentElement.addEventListener(
-      "mouseleave",
-      () => {
-        pointer.active = false;
-      },
-      { passive: true }
-    );
-
-    resize();
-
-    function draw() {
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        n.x += n.vx;
-        n.y += n.vy;
-        if (n.x < 0 || n.x > 1) n.vx *= -1;
-        if (n.y < 0 || n.y > 1) n.vy *= -1;
-
-        const px = n.x * width;
-        const py = n.y * height;
-
-        // Connect neighboring nodes
-        for (let j = i + 1; j < nodes.length; j++) {
-          const m = nodes[j];
-          const dx = px - m.x * width;
-          const dy = py - m.y * height;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 145) {
-            const alpha = (1 - dist / 145) * 0.16;
-            ctx.strokeStyle = n.gold
-              ? `rgba(194, 131, 26, ${alpha})`
-              : `rgba(37, 99, 235, ${alpha})`;
-            ctx.lineWidth = 0.85;
-            ctx.beginPath();
-            ctx.moveTo(px, py);
-            ctx.lineTo(m.x * width, m.y * height);
-            ctx.stroke();
-          }
-        }
-
-        // Pointer gravity highlight
-        let radius = n.r;
-        let dotAlpha = 0.42;
-        if (pointer.active) {
-          const pd = Math.hypot(px - pointer.x * width, py - pointer.y * height);
-          if (pd < 180) {
-            const boost = 1 - pd / 180;
-            radius += boost * 1.5;
-            dotAlpha += boost * 0.38;
-          }
-        }
-
-        ctx.fillStyle = n.gold
-          ? `rgba(194, 131, 26, ${dotAlpha})`
-          : `rgba(37, 99, 235, ${dotAlpha})`;
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      requestAnimationFrame(draw);
-    }
-    requestAnimationFrame(draw);
-  }
+  /* Hero simulator constellation canvas removed for zero-flicker static background */
 
   /* --------------------------------------------------------------------------
      4. Interactive Hero Fraud Verification Console & Signal Equalizer Canvas
@@ -564,7 +445,6 @@
   document.addEventListener("DOMContentLoaded", () => {
     initScrollDynamics();
     initScrollReveals();
-    initHeroConstellation();
     initHeroSimulator();
     initWorkflowStage();
     initFannedDeck();
