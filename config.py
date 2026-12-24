@@ -43,10 +43,20 @@ def _load_or_create_secret_key(instance_dir: Path) -> str:
         return secrets.token_hex(32)
 
 
-def build_mysql_uri() -> str:
-    """Build SQLAlchemy MySQL connection string from environment settings."""
-    explicit_url = os.environ.get("DATABASE_URL", "").strip()
+def build_database_uri() -> str:
+    """Build SQLAlchemy database connection string (Supabase/PostgreSQL or MySQL)."""
+    explicit_url = (
+        os.environ.get("DATABASE_URL", "").strip()
+        or os.environ.get("SUPABASE_DB_URL", "").strip()
+    )
     if explicit_url:
+        if explicit_url.startswith("postgres://"):
+            explicit_url = "postgresql+psycopg2://" + explicit_url[len("postgres://"):]
+        elif explicit_url.startswith("postgresql://"):
+            explicit_url = "postgresql+psycopg2://" + explicit_url[len("postgresql://"):]
+        if ("supabase.co" in explicit_url or "supabase.com" in explicit_url) and "sslmode=" not in explicit_url:
+            sep = "&" if "?" in explicit_url else "?"
+            explicit_url = f"{explicit_url}{sep}sslmode=require"
         return explicit_url
 
     host = os.environ.get("MYSQL_HOST", "127.0.0.1").strip()
@@ -59,6 +69,9 @@ def build_mysql_uri() -> str:
     encoded_pass = quote_plus(password)
     auth = f"{encoded_user}:{encoded_pass}" if password else encoded_user
     return f"mysql+pymysql://{auth}@{host}:{port}/{database}?charset=utf8mb4"
+
+
+build_mysql_uri = build_database_uri
 
 
 class Config:
@@ -77,12 +90,20 @@ class Config:
     METRICS_ARTIFACT_PATH = BASE_DIR / "dataset" / "model_metrics.json"
 
     SECRET_KEY = _load_or_create_secret_key(INSTANCE_DIR)
-    SQLALCHEMY_DATABASE_URI = build_mysql_uri()
+    SQLALCHEMY_DATABASE_URI = build_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
         "pool_recycle": 280,
     }
+
+    # Supabase Project Credentials (REST / PostgreSQL metadata)
+    SUPABASE_PROJECT_ID = os.environ.get("SUPABASE_PROJECT_ID", "").strip()
+    SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip() or (
+        f"https://{SUPABASE_PROJECT_ID}.supabase.co" if SUPABASE_PROJECT_ID else ""
+    )
+    SUPABASE_PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
 
     # Security & Session Cookie Settings
     SESSION_COOKIE_NAME = "verijob_session"

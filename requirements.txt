@@ -11,8 +11,9 @@ python-dotenv>=1.0.1
 itsdangerous>=2.2.0
 email-validator>=2.2.0
 
-# MySQL Database Drivers
+# Database Drivers (MySQL + Supabase PostgreSQL)
 PyMySQL>=1.1.1
+psycopg2-binary>=2.9.9
 cryptography>=44.0.0
 
 # AI, NLP & Machine Learning

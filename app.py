@@ -33,6 +33,24 @@ def _resolve_active_database_uri(app: Flask) -> None:
         return
 
     uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+
+    if uri.startswith("postgresql"):
+        try:
+            probe_engine = create_engine(uri, connect_args={"connect_timeout": 5})
+            with probe_engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            probe_engine.dispose()
+            app.config["DB_MODE"] = "supabase_postgres" if "supabase" in uri.lower() else "postgresql"
+            print(f"[VERIJOB AI] Connected to {app.config['DB_MODE']} successfully.")
+            return
+        except Exception as exc:
+            fallback_path = Path(app.config["INSTANCE_DIR"]) / "verijob_local.db"
+            app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{fallback_path.as_posix()}"
+            app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {}
+            app.config["DB_MODE"] = "sqlite_fallback"
+            print(f"\n[VERIJOB AI NOTICE] PostgreSQL connection failed ({exc}). Falling back to {fallback_path}.\n")
+            return
+
     if not uri.startswith("mysql"):
         app.config["DB_MODE"] = "custom"
         return
@@ -218,6 +236,10 @@ def create_app(config_object=Config, check_db: bool = False) -> Flask:
                 "service": "VERIJOB AI",
                 "ml_model_loaded": model_exists,
                 "db_mode": app.config.get("DB_MODE", "mysql"),
+                "supabase_rest_configured": bool(
+                    app.config.get("SUPABASE_URL")
+                    and (app.config.get("SUPABASE_SECRET_KEY") or app.config.get("SUPABASE_PUBLISHABLE_KEY"))
+                ),
             }
         )
 

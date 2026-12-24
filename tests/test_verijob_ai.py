@@ -379,3 +379,29 @@ def test_mysql_dialect_ddl_and_schema_tables(app_ctx, client):
     fav = client.get("/favicon.ico")
     assert fav.status_code == 200
 
+
+def test_postgresql_supabase_ddl_and_uri_normalization(app_ctx, monkeypatch):
+    from sqlalchemy.dialects import postgresql
+    from sqlalchemy.schema import CreateTable
+    from config import build_database_uri
+
+    monkeypatch.setenv("DATABASE_URL", "postgres://postgres:secret@db.umjlirrvxfyjkvzxlgjd.supabase.co:5432/postgres")
+    normalized = build_database_uri()
+    assert normalized.startswith("postgresql+psycopg2://")
+    assert "sslmode=require" in normalized
+
+    pg_dialect = postgresql.dialect()
+    for name in (
+        "users",
+        "companies",
+        "job_listings",
+        "scan_results",
+        "risk_indicators",
+        "community_reports",
+        "scan_history",
+        "admin",
+    ):
+        ddl_sql = str(CreateTable(db.metadata.tables[name]).compile(dialect=pg_dialect))
+        assert f"CREATE TABLE {name}" in ddl_sql
+        assert "BIGSERIAL" in ddl_sql or "BIGINT" in ddl_sql
+
