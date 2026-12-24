@@ -54,8 +54,8 @@
     const host = document.getElementById(targetId);
     if (!host) return;
     host.innerHTML = "";
-    host.appendChild(buildFloatingPathsSvg(1, "#D6B56D", 0.08 * opacityScale));
-    host.appendChild(buildFloatingPathsSvg(-1, "#648CFF", 0.07 * opacityScale));
+    host.appendChild(buildFloatingPathsSvg(1, "#2563EB", 0.10 * opacityScale));
+    host.appendChild(buildFloatingPathsSvg(-1, "#C2831A", 0.085 * opacityScale));
   }
 
   function initSpringHeroTitle() {
@@ -93,7 +93,7 @@
   }
 
   function initGlossySpotlight() {
-    const cards = document.querySelectorAll(".card, .cta-showcase, .hero-visual");
+    const cards = document.querySelectorAll(".card, .cta-showcase, .hero-visual, .hero-device-shell");
     cards.forEach((card) => {
       card.addEventListener("pointermove", (e) => {
         const rect = card.getBoundingClientRect();

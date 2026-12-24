@@ -191,11 +191,11 @@
           const dy = py - m.y * height;
           const dist = Math.hypot(dx, dy);
           if (dist < 145) {
-            const alpha = (1 - dist / 145) * 0.14;
+            const alpha = (1 - dist / 145) * 0.16;
             ctx.strokeStyle = n.gold
-              ? `rgba(214, 181, 109, ${alpha})`
-              : `rgba(100, 140, 255, ${alpha})`;
-            ctx.lineWidth = 0.8;
+              ? `rgba(194, 131, 26, ${alpha})`
+              : `rgba(37, 99, 235, ${alpha})`;
+            ctx.lineWidth = 0.85;
             ctx.beginPath();
             ctx.moveTo(px, py);
             ctx.lineTo(m.x * width, m.y * height);
@@ -205,19 +205,19 @@
 
         // Pointer gravity highlight
         let radius = n.r;
-        let dotAlpha = 0.45;
+        let dotAlpha = 0.42;
         if (pointer.active) {
           const pd = Math.hypot(px - pointer.x * width, py - pointer.y * height);
           if (pd < 180) {
             const boost = 1 - pd / 180;
-            radius += boost * 1.4;
-            dotAlpha += boost * 0.45;
+            radius += boost * 1.5;
+            dotAlpha += boost * 0.38;
           }
         }
 
         ctx.fillStyle = n.gold
-          ? `rgba(243, 222, 170, ${dotAlpha})`
-          : `rgba(147, 197, 253, ${dotAlpha})`;
+          ? `rgba(194, 131, 26, ${dotAlpha})`
+          : `rgba(37, 99, 235, ${dotAlpha})`;
         ctx.beginPath();
         ctx.arc(px, py, radius, 0, Math.PI * 2);
         ctx.fill();

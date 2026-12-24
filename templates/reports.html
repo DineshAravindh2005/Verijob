@@ -22,7 +22,7 @@
           {% if approved_alerts %}
             <div style="display:flex; flex-direction:column; gap:12px;">
               {% for alert in approved_alerts %}
-                <div style="padding:15px; border-radius:12px; background:#0D1422; border:1px solid var(--border-subtle);">
+                <div style="padding:15px; border-radius:12px; background:var(--bg-surface-soft); border:1px solid var(--border-subtle);">
                   <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start; margin-bottom:6px;">
                     <div>
                       <strong style="font-size:1rem;">{{ alert.company_name }}</strong>
@@ -53,7 +53,7 @@
             {% if my_reports %}
               <div style="display:flex; flex-direction:column; gap:10px;">
                 {% for rep in my_reports %}
-                  <div style="padding:12px; border-radius:10px; background:#0D1422; border:1px solid var(--border-subtle);">
+                  <div style="padding:12px; border-radius:10px; background:var(--bg-surface-soft); border:1px solid var(--border-subtle);">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <strong>{{ rep.company_name }} &mdash; {{ rep.job_title }}</strong>
                       <span class="badge badge-{{ rep.status }}">{{ rep.status|upper }}</span>
@@ -116,7 +116,7 @@
             <button type="submit" class="btn btn-primary" style="width:100%;">Submit for Moderation Review</button>
           </form>
         {% else %}
-          <div style="padding:22px; border-radius:12px; background:#0D1422; text-align:center;">
+          <div style="padding:22px; border-radius:12px; background:var(--bg-surface-soft); border:1px solid var(--border-subtle); text-align:center;">
             <p class="text-muted">Please sign in so moderators can verify submission integrity and show your report tracking status.</p>
             <a href="{{ url_for('auth.login', next=url_for('reports.community_reports')) }}" class="btn btn-primary">Sign In to Submit Report</a>
           </div>

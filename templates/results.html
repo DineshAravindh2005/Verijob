@@ -58,7 +58,7 @@
         <h3 style="margin-bottom:8px;">{{ scan.ai_prediction }}</h3>
         <p class="text-muted" style="font-size:0.92rem;">{{ scan.summary_explanation }}</p>
 
-        <div style="margin-top:16px; padding:12px; background:#0D1422; border-radius:10px; border:1px solid var(--border-subtle); font-size:0.86rem;">
+        <div style="margin-top:16px; padding:12px; background:var(--bg-surface-soft); border-radius:10px; border:1px solid var(--border-subtle); font-size:0.86rem;">
           <div><strong>ML Fraud Probability:</strong> <span class="text-gold">{{ (scan.ml_probability * 100)|round(1) }}%</span></div>
           <div class="text-muted" style="margin-top:4px;">
             Engine: {% if scan.model_mode == 'ml_tfidf_logreg' %}Trained Scikit-learn TF-IDF + LogisticRegression{% else %}Baseline Heuristic Fallback{% endif %}
@@ -116,7 +116,7 @@
         {% if scan.indicators %}
           <div style="display:flex; flex-direction:column; gap:12px;">
             {% for ind in scan.indicators %}
-              <div style="padding:14px; border-radius:12px; background:#0D1422; border:1px solid var(--border-subtle);">
+              <div style="padding:14px; border-radius:12px; background:var(--bg-surface-soft); border:1px solid var(--border-subtle);">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
                   <strong>{{ ind.category }}</strong>
                   <span class="badge badge-{{ ind.severity }}">{{ ind.severity|upper }} (+{{ ind.weight }})</span>
@@ -145,7 +145,7 @@
 
         <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border-subtle);">
           <h4 style="margin-bottom:8px;">Submitted Job Text Snapshot</h4>
-          <pre style="white-space:pre-wrap; word-break:break-word; font-family:'Inter',sans-serif; font-size:0.84rem; color:var(--text-secondary); background:#0B111E; padding:14px; border-radius:10px; max-height:240px; overflow-y:auto;">{{ listing.description_text }}</pre>
+          <pre style="white-space:pre-wrap; word-break:break-word; font-family:'Inter',sans-serif; font-size:0.84rem; color:var(--text-secondary); background:var(--bg-surface-soft); border:1px solid var(--border-subtle); padding:14px; border-radius:10px; max-height:240px; overflow-y:auto;">{{ listing.description_text }}</pre>
         </div>
       </div>
     </div>

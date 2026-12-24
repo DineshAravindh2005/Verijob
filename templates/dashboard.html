@@ -148,7 +148,7 @@
           {% if recent_alerts %}
             <div style="display:flex; flex-direction:column; gap:10px;">
               {% for rep in recent_alerts %}
-                <div style="padding:12px; border-radius:10px; background:#0D1422; border:1px solid var(--border-subtle);">
+                <div style="padding:12px; border-radius:10px; background:var(--bg-surface-soft); border:1px solid var(--border-subtle);">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <strong>{{ rep.company_name }}</strong>
                     <span class="badge badge-approved">Moderated</span>

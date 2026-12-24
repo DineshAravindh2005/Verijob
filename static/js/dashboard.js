@@ -19,8 +19,8 @@
       return;
     }
 
-    Chart.defaults.color = "#94A3B8";
-    Chart.defaults.borderColor = "rgba(148, 163, 184, 0.12)";
+    Chart.defaults.color = "#475569";
+    Chart.defaults.borderColor = "rgba(15, 23, 42, 0.08)";
     Chart.defaults.font.family = "'Inter', sans-serif";
 
     // User Dashboard Charts
@@ -36,7 +36,7 @@
               {
                 data: userPayload.distribution || [0, 0, 0],
                 backgroundColor: ["#10B981", "#F59E0B", "#EF4444"],
-                borderColor: "#151E2E",
+                borderColor: "#FFFFFF",
                 borderWidth: 3,
               },
             ],
@@ -62,11 +62,11 @@
               {
                 label: "Risk Score (0-100)",
                 data: userPayload.trend_scores && userPayload.trend_scores.length ? userPayload.trend_scores : [0],
-                borderColor: "#D6B56D",
-                backgroundColor: "rgba(214, 181, 109, 0.16)",
+                borderColor: "#2563EB",
+                backgroundColor: "rgba(37, 99, 235, 0.12)",
                 fill: true,
                 tension: 0.32,
-                pointBackgroundColor: "#648CFF",
+                pointBackgroundColor: "#C2831A",
                 pointRadius: 4,
               },
             ],
@@ -121,8 +121,8 @@
             datasets: [
               {
                 data: adminPayload.report_counts || [0, 0, 0],
-                backgroundColor: ["#F59E0B", "#10B981", "#648CFF"],
-                borderColor: "#151E2E",
+                backgroundColor: ["#F59E0B", "#10B981", "#2563EB"],
+                borderColor: "#FFFFFF",
                 borderWidth: 3,
               },
             ],

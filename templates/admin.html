@@ -103,7 +103,7 @@
     <!-- Manage Companies -->
     <div id="companies" class="card" style="margin-bottom:28px;">
       <h3 style="margin-bottom:14px;">Manage Company Intelligence Records</h3>
-      <form method="POST" action="{{ url_for('admin.save_company') }}" style="padding:16px; background:#0D1422; border-radius:12px; border:1px solid var(--border-subtle); margin-bottom:18px;">
+      <form method="POST" action="{{ url_for('admin.save_company') }}" style="padding:16px; background:var(--bg-surface-soft); border-radius:12px; border:1px solid var(--border-subtle); margin-bottom:18px;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <div class="grid-3">
           <div class="form-group">
