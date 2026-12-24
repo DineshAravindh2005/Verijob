@@ -1,15 +1,39 @@
 {
-  "version": 2,
-  "builds": [
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{tests/**,uploads/**,instance/**,ai_engine/artifacts/easyocr_models/**,.vscode/**,*.bat,__pycache__/**,dataset/build_dataset.py}"
+    }
+  },
+  "headers": [
     {
-      "src": "app.py",
-      "use": "@vercel/python",
-      "config": {
-        "excludeFiles": "{tests/**,uploads/**,instance/**,ai_engine/artifacts/easyocr_models/**,.vscode/**,*.bat,__pycache__/**}"
-      }
+      "source": "/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
     }
   ],
-  "routes": [
-    { "src": "/(.*)", "dest": "app.py" }
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
   ]
 }

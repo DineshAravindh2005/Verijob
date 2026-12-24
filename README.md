@@ -109,11 +109,18 @@ verijob_ai/
 
 ---
 
-## 5. Deploying to Vercel
+## 5. Deploying to Vercel (Advanced Serverless + Supabase Setup)
 
+- `api/index.py` exposes the WSGI `app` entrypoint and `vercel.json` configures modern `functions` (`maxDuration: 30`), `rewrites`, edge static caching headers (`/static/*`), and `ProxyFix` reverse-proxy handling.
 - `requirements.txt` excludes `torch`, `torchvision`, `easyocr`, and `opencv-python` so the serverless function bundle stays well under Vercel's 500 MB ceiling while retaining the full **Scikit-learn TF-IDF ML fraud detector**.
 - `.python-version` pins Python `3.12`, and `vercel.json` + `.vercelignore` omit local caches (`uploads/`, `tests/`, `instance/`, `easyocr_models/`).
-- Set `SECRET_KEY` and `DATABASE_URL` (for a hosted MySQL provider such as Aiven/Railway/TiDB) inside Vercel **Project Settings &rarr; Environment Variables**; if no remote MySQL variable is set, the app safely falls back to `/tmp` preview storage.
+- Set the following in Vercel **Project Settings &rarr; Environment Variables** (or install the official **Supabase Marketplace Integration**, whose `POSTGRES_URL` / `POSTGRES_PRISMA_URL` / `SUPABASE_SERVICE_ROLE_KEY` variables are detected and sanitized automatically):
+  - `SECRET_KEY`: strong random 64-char hex secret
+  - `DATABASE_URL` (or `POSTGRES_URL`): Supabase **Transaction Pooler (`:6543`)** or **Session Pooler (`:5432`)** URI (e.g. `postgresql://postgres.<project-ref>:<DB_PASSWORD>@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require`) — avoid IPv6-only direct `db.<ref>.supabase.co` hosts on Vercel
+  - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
+  - `VERIJOB_HTTPS=1` (auto-enabled on Vercel for secure session cookies)
+- Verify the live deployment with `/health` (runtime, `db_mode`, `pooler_mode`, `ml_model_loaded`) and `/health?deep=1` (live SQL + Supabase PostgREST connectivity probe).
+- If Vercel shows **"Protected Deployment"**, go to Vercel **Project Settings &rarr; Deployment Protection** to allow public access or share a bypass URL.
 
 ---
 

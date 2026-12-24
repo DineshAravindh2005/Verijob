@@ -12,9 +12,11 @@ if str(BASE_DIR) not in sys.path:
 
 from flask import Flask, flash, g, jsonify, redirect, render_template, request, send_from_directory, url_for  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.pool import NullPool  # noqa: E402
 from werkzeug.exceptions import RequestEntityTooLarge  # noqa: E402
+from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 
-from config import Config, IS_SERVERLESS  # noqa: E402
+from config import Config, IS_SERVERLESS, build_engine_options  # noqa: E402
 from models import db  # noqa: E402
 from routes import register_blueprints  # noqa: E402
 from utils.security import (  # noqa: E402
@@ -24,6 +26,7 @@ from utils.security import (  # noqa: E402
     wants_json_response,
 )
 from utils.seed import seed_initial_data  # noqa: E402
+from utils.supabase_client import check_supabase_rest_health, inspect_database_target  # noqa: E402
 
 
 def _resolve_active_database_uri(app: Flask) -> None:
@@ -35,20 +38,40 @@ def _resolve_active_database_uri(app: Flask) -> None:
     uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
 
     if uri.startswith("postgresql"):
+        target_info = inspect_database_target(uri, is_serverless=bool(app.config.get("IS_SERVERLESS")))
         try:
-            probe_engine = create_engine(uri, connect_args={"connect_timeout": 5})
+            probe_kwargs = {"connect_args": {"connect_timeout": 5}}
+            if app.config.get("IS_SERVERLESS"):
+                probe_kwargs["poolclass"] = NullPool
+            probe_engine = create_engine(uri, **probe_kwargs)
             with probe_engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
             probe_engine.dispose()
-            app.config["DB_MODE"] = "supabase_postgres" if "supabase" in uri.lower() else "postgresql"
-            print(f"[VERIJOB AI] Connected to {app.config['DB_MODE']} successfully.")
+            app.config["DB_MODE"] = target_info["backend"]
+            app.config["DB_POOLER_MODE"] = target_info["pooler_mode"]
+            app.config["SQLALCHEMY_ENGINE_OPTIONS"] = build_engine_options(
+                uri, bool(app.config.get("IS_SERVERLESS"))
+            )
+            print(
+                f"[VERIJOB AI] Connected to {app.config['DB_MODE']} "
+                f"({target_info['pooler_mode']}) successfully."
+            )
             return
         except Exception as exc:
+            hint = f" Hint: {target_info['warning']}" if target_info.get("warning") else ""
+            if os.environ.get("VERIJOB_STRICT_DB") == "1":
+                raise RuntimeError(
+                    f"Strict DB mode enabled, but PostgreSQL connection failed: {exc}.{hint}"
+                ) from exc
             fallback_path = Path(app.config["INSTANCE_DIR"]) / "verijob_local.db"
             app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{fallback_path.as_posix()}"
             app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {}
             app.config["DB_MODE"] = "sqlite_fallback"
-            print(f"\n[VERIJOB AI NOTICE] PostgreSQL connection failed ({exc}). Falling back to {fallback_path}.\n")
+            app.config["DB_POOLER_MODE"] = "ephemeral_tmp"
+            print(
+                f"\n[VERIJOB AI NOTICE] PostgreSQL connection failed ({exc}).{hint} "
+                f"Falling back to {fallback_path}.\n"
+            )
             return
 
     if not uri.startswith("mysql"):
@@ -134,7 +157,15 @@ def create_app(config_object=Config, check_db: bool = False) -> Flask:
     if check_db:
         _resolve_active_database_uri(app)
     else:
-        app.config.setdefault("DB_MODE", "testing" if app.config.get("TESTING") else "mysql")
+        target_info = inspect_database_target(
+            app.config.get("SQLALCHEMY_DATABASE_URI", ""),
+            is_serverless=bool(app.config.get("IS_SERVERLESS")),
+        )
+        app.config.setdefault("DB_MODE", "testing" if app.config.get("TESTING") else target_info["backend"])
+        app.config.setdefault("DB_POOLER_MODE", target_info["pooler_mode"])
+
+    if app.config.get("IS_SERVERLESS") or os.environ.get("VERIJOB_TRUST_PROXY") == "1":
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     db.init_app(app)
     register_blueprints(app)
@@ -229,20 +260,35 @@ def create_app(config_object=Config, check_db: bool = False) -> Flask:
 
     @app.route("/health", methods=["GET"])
     def health_check():
-        """Lightweight readiness check reporting app and ML artifact availability."""
+        """Lightweight readiness check reporting runtime, DB pooler, and ML artifact status."""
         model_exists = Path(app.config["MODEL_ARTIFACT_PATH"]).exists()
-        return jsonify(
-            {
-                "status": "ok",
-                "service": "VERIJOB AI",
-                "ml_model_loaded": model_exists,
-                "db_mode": app.config.get("DB_MODE", "mysql"),
-                "supabase_rest_configured": bool(
-                    app.config.get("SUPABASE_URL")
-                    and (app.config.get("SUPABASE_SECRET_KEY") or app.config.get("SUPABASE_PUBLISHABLE_KEY"))
-                ),
-            }
+        target_info = inspect_database_target(
+            app.config.get("SQLALCHEMY_DATABASE_URI", ""),
+            is_serverless=bool(app.config.get("IS_SERVERLESS")),
         )
+        payload = {
+            "status": "ok",
+            "service": "VERIJOB AI",
+            "runtime": "vercel_serverless" if app.config.get("IS_SERVERLESS") else "local",
+            "vercel_region": os.environ.get("VERCEL_REGION") or None,
+            "ml_model_loaded": model_exists,
+            "db_mode": app.config.get("DB_MODE", target_info["backend"]),
+            "pooler_mode": app.config.get("DB_POOLER_MODE", target_info["pooler_mode"]),
+            "serverless_db_compatible": target_info["serverless_compatible"],
+            "db_warning": target_info["warning"],
+            "supabase_rest_configured": bool(
+                app.config.get("SUPABASE_URL")
+                and (app.config.get("SUPABASE_SECRET_KEY") or app.config.get("SUPABASE_PUBLISHABLE_KEY"))
+            ),
+        }
+        if request.args.get("deep") == "1":
+            try:
+                db.session.execute(text("SELECT 1"))
+                payload["db_ping"] = "ok"
+            except Exception as exc:
+                payload["db_ping"] = f"error:{type(exc).__name__}"
+            payload["supabase_rest"] = check_supabase_rest_health(timeout=3)
+        return jsonify(payload)
 
     @app.cli.command("init-db")
     def init_db_command():
@@ -254,14 +300,25 @@ def create_app(config_object=Config, check_db: bool = False) -> Flask:
     return app
 
 
-app = create_app(check_db=IS_SERVERLESS)
-if IS_SERVERLESS:
-    with app.app_context():
+def _ensure_serverless_schema_initialized(flask_app: Flask) -> None:
+    """Fast serverless cold-start check: skip DDL/seed when users table is already populated."""
+    with flask_app.app_context():
+        try:
+            row = db.session.execute(text("SELECT 1 FROM users LIMIT 1")).first()
+            if row is not None:
+                return
+        except Exception:
+            db.session.rollback()
         try:
             db.create_all()
             seed_initial_data()
         except Exception as exc:
             print(f"[VERIJOB AI SERVERLESS INIT WARNING] {exc}")
+
+
+app = create_app(check_db=IS_SERVERLESS)
+if IS_SERVERLESS:
+    _ensure_serverless_schema_initialized(app)
 
 
 if __name__ == "__main__":

@@ -405,3 +405,42 @@ def test_postgresql_supabase_ddl_and_uri_normalization(app_ctx, monkeypatch):
         assert f"CREATE TABLE {name}" in ddl_sql
         assert "BIGSERIAL" in ddl_sql or "BIGINT" in ddl_sql
 
+
+def test_vercel_supabase_pooler_sanitization_and_entrypoint(app_ctx, client, monkeypatch):
+    from sqlalchemy.pool import NullPool
+    from config import build_database_uri, build_engine_options
+    from utils.supabase_client import inspect_database_target
+    import api.index as vercel_entry
+
+    # Strips Vercel/Prisma unsupported query flags (?pgbouncer=true&supa=...) and keeps sslmode=require
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv(
+        "POSTGRES_URL",
+        "postgres://postgres.umjlirrvxfyjkvzxlgjd:pw@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?pgbouncer=true&supa=base-pooler.x",
+    )
+    sanitized = build_database_uri()
+    assert sanitized.startswith("postgresql+psycopg2://")
+    assert "pgbouncer=" not in sanitized
+    assert "supa=" not in sanitized
+    assert "sslmode=require" in sanitized
+
+    pooler_info = inspect_database_target(sanitized, is_serverless=True)
+    assert pooler_info["backend"] == "supabase_postgres"
+    assert pooler_info["pooler_mode"] == "transaction_pooler_6543"
+    assert pooler_info["serverless_compatible"] is True
+
+    direct_info = inspect_database_target(
+        "postgresql+psycopg2://postgres:pw@db.umjlirrvxfyjkvzxlgjd.supabase.co:5432/postgres?sslmode=require",
+        is_serverless=True,
+    )
+    assert direct_info["serverless_compatible"] is False
+    assert "IPv6" in (direct_info["warning"] or "")
+
+    opts = build_engine_options(sanitized, is_serverless=True)
+    assert opts.get("poolclass") is NullPool
+
+    health = client.get("/health").get_json()
+    assert health["status"] == "ok"
+    assert "runtime" in health and "pooler_mode" in health
+    assert callable(vercel_entry.app)
+
