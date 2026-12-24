@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Community Fraud Alerts &amp; Reporting | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:42px;">
+  <div class="container">
+    <div class="section-header" style="margin-bottom:26px;">
+      <span class="eyebrow">Community Intelligence Ledger</span>
+      <h1>Suspicious Recruitment Alerts &amp; Reporting</h1>
+      <p>Personal contacts are automatically masked, and every new submission undergoes administrator moderation before appearing publicly.</p>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <!-- Approved Public Alerts Feed -->
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="card gold-border">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0;">Approved Community Alerts</h3>
+            <span class="badge badge-approved">Verified by Moderator</span>
+          </div>
+
+          {% if approved_alerts %}
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              {% for alert in approved_alerts %}
+                <div style="padding:15px; border-radius:12px; background:#0D1422; border:1px solid var(--border-subtle);">
+                  <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start; margin-bottom:6px;">
+                    <div>
+                      <strong style="font-size:1rem;">{{ alert.company_name }}</strong>
+                      <div class="text-gold" style="font-size:0.86rem;">{{ alert.job_title }}</div>
+                    </div>
+                    {% if alert.is_demo %}
+                      <span class="badge badge-info">Demo Record</span>
+                    {% else %}
+                      <span class="badge badge-suspicious">Alert #{{ alert.id }}</span>
+                    {% endif %}
+                  </div>
+                  <p class="text-muted" style="font-size:0.88rem; margin:8px 0;">{{ alert.description }}</p>
+                  <div class="form-hint">
+                    Incident: {{ alert.incident_date }} &bull; Contact (Masked): <code>{{ alert.masked_contact }}</code>
+                    {% if alert.job_url %} &bull; Link noted{% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted">No moderator-approved alerts published yet.</p>
+          {% endif %}
+        </div>
+
+        {% if current_user %}
+          <div class="card">
+            <h3 style="margin-bottom:12px;">My Submitted Reports ({{ my_reports|length }})</h3>
+            {% if my_reports %}
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                {% for rep in my_reports %}
+                  <div style="padding:12px; border-radius:10px; background:#0D1422; border:1px solid var(--border-subtle);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <strong>{{ rep.company_name }} &mdash; {{ rep.job_title }}</strong>
+                      <span class="badge badge-{{ rep.status }}">{{ rep.status|upper }}</span>
+                    </div>
+                    <div class="form-hint">Submitted {{ rep.created_at.strftime('%Y-%m-%d') }}</div>
+                    {% if rep.moderator_notes %}
+                      <div class="form-hint" style="color:var(--text-primary); margin-top:4px;">Moderator note: {{ rep.moderator_notes }}</div>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted" style="font-size:0.9rem;">You have not submitted any fraud reports yet.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Submit Report Form -->
+      <div class="card gold-border">
+        <h3 style="margin-bottom:8px;">Report Suspicious Activity</h3>
+        <p class="text-muted" style="font-size:0.88rem; margin-bottom:18px;">Help protect fellow students and candidates. Sensitive contact details are stored securely for moderation and masked publicly.</p>
+
+        {% if current_user %}
+          <form method="POST" action="{{ url_for('reports.submit_report') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            {% if prefill.scan_result_id %}
+              <input type="hidden" name="scan_result_id" value="{{ prefill.scan_result_id }}" />
+            {% endif %}
+            <div class="form-group">
+              <label class="form-label" for="repCompany">Company / Impersonated Brand Name *</label>
+              <input class="form-control" id="repCompany" name="company_name" required value="{{ prefill.company_name|default('') }}" placeholder="e.g., Zenith Remote Workforce" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="repTitle">Job Title Offered *</label>
+              <input class="form-control" id="repTitle" name="job_title" required value="{{ prefill.job_title|default('') }}" placeholder="e.g., Work From Home Data Associate" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="repContact">Recruiter Email / Phone (Masked Publicly)</label>
+                <input class="form-control" id="repContact" name="recruiter_contact" value="{{ prefill.recruiter_contact|default('') }}" placeholder="email or phone" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="repDate">Incident Date *</label>
+                <input class="form-control" id="repDate" name="incident_date" type="date" max="{{ today_iso }}" value="{{ today_iso }}" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="repUrl">Job Advertisement URL (Optional)</label>
+              <input class="form-control" id="repUrl" name="job_url" type="url" value="{{ prefill.job_url|default('') }}" placeholder="https://..." />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="repDesc">Description of Suspicious Activity *</label>
+              <textarea class="form-control" id="repDesc" name="description" rows="4" required minlength="20" placeholder="Describe any fee requests, upfront ID/OTP asks, or impersonation red flags...">{{ prefill.description|default('') }}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="repEvidence">Evidence Screenshot (Optional, PNG/JPG/WEBP max 5 MB)</label>
+              <input class="form-control" id="repEvidence" name="evidence_image" type="file" accept=".png,.jpg,.jpeg,.webp" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Submit for Moderation Review</button>
+          </form>
+        {% else %}
+          <div style="padding:22px; border-radius:12px; background:#0D1422; text-align:center;">
+            <p class="text-muted">Please sign in so moderators can verify submission integrity and show your report tracking status.</p>
+            <a href="{{ url_for('auth.login', next=url_for('reports.community_reports')) }}" class="btn btn-primary">Sign In to Submit Report</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

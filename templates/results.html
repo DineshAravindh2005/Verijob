@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Scan Result #{{ scan.id }} | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:42px;">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:24px;">
+      <div>
+        <span class="badge badge-info" style="margin-bottom:8px;">Scan #{{ scan.id }} &bull; Mode: {{ listing.input_mode|upper }}</span>
+        <h1 style="margin-bottom:4px; font-size:1.9rem;">{{ listing.job_title }}</h1>
+        <p class="text-muted" style="margin:0;">
+          Organization: <strong style="color:var(--text-primary);">{{ company.name if company else (listing.company_name_input or 'Not Specified') }}</strong>
+          {% if listing.salary_text %} &bull; Compensation: {{ listing.salary_text }}{% endif %}
+        </p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{{ url_for('analysis.scanner_page') }}" class="btn btn-secondary">Scan Another Job</a>
+        <a href="{{ url_for('reports.community_reports', scan_id=scan.id) }}" class="btn btn-danger">Report This Activity</a>
+      </div>
+    </div>
+
+    <!-- Disclaimer Box -->
+    <div class="alert alert-info" style="margin-bottom:24px;">
+      <span><strong>Transparency Notice:</strong> This risk score ({{ scan.overall_risk_score }}/100) is an AI-assisted statistical and rule-based <strong>estimate</strong>, not definitive proof of fraud or employer authenticity. Always verify via official corporate channels.</span>
+    </div>
+
+    <div class="grid-3" style="align-items:stretch; margin-bottom:26px;">
+      <!-- Circular Gauge Card -->
+      <div class="card gold-border" style="text-align:center;">
+        <h3 style="margin-bottom:14px;">Overall Risk Score</h3>
+        {% set stroke_color = '#EF4444' if scan.risk_level == 'High' else ('#F59E0B' if scan.risk_level == 'Medium' else '#10B981') %}
+        <div class="gauge-wrap" data-score="{{ scan.overall_risk_score }}">
+          <svg class="gauge-svg" viewBox="0 0 180 180">
+            <circle class="gauge-bg" cx="90" cy="90" r="76" />
+            <circle class="gauge-arc" id="riskGaugeArc" cx="90" cy="90" r="76"
+                    stroke="{{ stroke_color }}"
+                    stroke-dasharray="477.52"
+                    stroke-dashoffset="477.52" />
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-score" style="color:{{ stroke_color }};">{{ scan.overall_risk_score }}</span>
+            <span class="text-muted" style="font-size:0.84rem;">out of 100</span>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <span class="badge badge-{{ scan.risk_level|lower }}" style="font-size:0.88rem; padding:6px 14px;">
+            {{ scan.risk_level }} Risk Band
+          </span>
+        </div>
+        <div class="form-hint" style="margin-top:10px;">
+          0&ndash;30 Lower &bull; 31&ndash;60 Moderate &bull; 61&ndash;100 Higher Detected Risk
+        </div>
+      </div>
+
+      <!-- AI Prediction & ML Output -->
+      <div class="card">
+        <span class="badge badge-gold" style="margin-bottom:10px;">AI Model Assessment</span>
+        <h3 style="margin-bottom:8px;">{{ scan.ai_prediction }}</h3>
+        <p class="text-muted" style="font-size:0.92rem;">{{ scan.summary_explanation }}</p>
+
+        <div style="margin-top:16px; padding:12px; background:#0D1422; border-radius:10px; border:1px solid var(--border-subtle); font-size:0.86rem;">
+          <div><strong>ML Fraud Probability:</strong> <span class="text-gold">{{ (scan.ml_probability * 100)|round(1) }}%</span></div>
+          <div class="text-muted" style="margin-top:4px;">
+            Engine: {% if scan.model_mode == 'ml_tfidf_logreg' %}Trained Scikit-learn TF-IDF + LogisticRegression{% else %}Baseline Heuristic Fallback{% endif %}
+          </div>
+          {% if scan.ocr_confidence is not none %}
+            <div class="text-muted" style="margin-top:4px;">EasyOCR Mean Confidence: {{ scan.ocr_confidence }}%</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Company & Recruiter Check Card -->
+      <div class="card">
+        <span class="badge badge-info" style="margin-bottom:10px;">Verification Checks</span>
+        <h3 style="margin-bottom:10px;">Company &amp; Recruiter Findings</h3>
+
+        <div style="margin-bottom:12px;">
+          <div class="form-hint" style="margin-bottom:4px;">Directory Status</div>
+          {% if company %}
+            <span class="badge badge-{{ 'insufficient' if company.verification_status == 'insufficient_info' else company.verification_status }}">
+              {{ company.status_label }}
+            </span>
+            <p class="text-muted" style="font-size:0.86rem; margin-top:8px;">{{ company.verification_evidence }}</p>
+            <a href="{{ url_for('company.company_detail', company_id=company.id) }}" class="btn btn-sm btn-ghost">View Company Dossier</a>
+          {% else %}
+            <span class="badge badge-insufficient">Insufficient Information</span>
+            <p class="text-muted" style="font-size:0.86rem; margin-top:8px;">No verified employer entity specified or matched in directory.</p>
+          {% endif %}
+        </div>
+
+        <div style="padding-top:10px; border-top:1px solid var(--border-subtle); font-size:0.86rem;">
+          <div><strong>Recruiter Channel:</strong> <span class="text-muted">{{ listing.recruiter_contact or 'Not provided' }}</span></div>
+          {% if listing.source_url %}
+            <div style="margin-top:4px; word-break:break-all;"><strong>Submitted URL:</strong> <span class="text-muted">{{ listing.source_url }}</span></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if scan.url_analysis_json %}
+      <div class="card" style="margin-bottom:24px;">
+        <h3 style="margin-bottom:8px;">URL Structure &amp; Network Safety Report</h3>
+        <div class="grid-3" style="font-size:0.9rem;">
+          <div><strong>Hostname:</strong> {{ scan.url_analysis_json.hostname or 'N/A' }}</div>
+          <div><strong>Fetch Status:</strong> <span class="text-gold">{{ scan.url_analysis_json.fetch_status }}</span></div>
+          <div><strong>HTTP Code:</strong> {{ scan.url_analysis_json.http_status or 'N/A' }}</div>
+        </div>
+        <p class="text-muted" style="margin:10px 0 0; font-size:0.88rem;">{{ scan.url_analysis_json.fetch_message }}</p>
+      </div>
+    {% endif %}
+
+    <!-- Warning Breakdown & Safety Actions -->
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Detected Indicators &amp; Explanations ({{ scan.indicators|length }})</h3>
+        {% if scan.indicators %}
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            {% for ind in scan.indicators %}
+              <div style="padding:14px; border-radius:12px; background:#0D1422; border:1px solid var(--border-subtle);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                  <strong>{{ ind.category }}</strong>
+                  <span class="badge badge-{{ ind.severity }}">{{ ind.severity|upper }} (+{{ ind.weight }})</span>
+                </div>
+                {% if ind.matched_phrase %}
+                  <div style="margin-bottom:6px; font-size:0.84rem;">
+                    Matched trigger: <code style="color:var(--gold);">{{ ind.matched_phrase }}</code>
+                  </div>
+                {% endif %}
+                <p class="text-muted" style="margin:0; font-size:0.88rem;">{{ ind.explanation }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted">No major recruitment fraud warning triggers matched the submitted description.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Recommended Safety Actions</h3>
+        <ul style="padding-left:20px; display:flex; flex-direction:column; gap:10px; color:var(--text-primary); font-size:0.92rem;">
+          {% for action in (scan.recommended_actions_json or []) %}
+            <li>{{ action }}</li>
+          {% endfor %}
+        </ul>
+
+        <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border-subtle);">
+          <h4 style="margin-bottom:8px;">Submitted Job Text Snapshot</h4>
+          <pre style="white-space:pre-wrap; word-break:break-word; font-family:'Inter',sans-serif; font-size:0.84rem; color:var(--text-secondary); background:#0B111E; padding:14px; border-radius:10px; max-height:240px; overflow-y:auto;">{{ listing.description_text }}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const wrap = document.querySelector(".gauge-wrap");
+  const arc = document.getElementById("riskGaugeArc");
+  if (!wrap || !arc) return;
+  const score = Math.max(0, Math.min(100, parseInt(wrap.dataset.score || "0", 10)));
+  const circumference = 2 * Math.PI * 76;
+  const offset = circumference - (score / 100) * circumference;
+  requestAnimationFrame(() => { arc.style.strokeDashoffset = offset.toFixed(2); });
+});
+</script>
+{% endblock %}

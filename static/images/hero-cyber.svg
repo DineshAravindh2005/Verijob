@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" fill="none">
+  <defs>
+    <radialGradient id="glowBlue" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#648CFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#080D18" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="50%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#D6B56D" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#080D18" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shieldGrad" x1="220" y1="80" x2="420" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="goldStroke" x1="200" y1="90" x2="440" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D6B56D"/>
+      <stop offset="50%" stop-color="#F1D99D"/>
+      <stop offset="100%" stop-color="#648CFF"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="320" cy="250" r="240" fill="url(#glowBlue)"/>
+  <circle cx="320" cy="240" r="165" fill="url(#glowGold)"/>
+
+  <!-- Subtle Radar Grid -->
+  <circle cx="320" cy="240" r="210" stroke="#648CFF" stroke-opacity="0.14" stroke-dasharray="6 8"/>
+  <circle cx="320" cy="240" r="158" stroke="#D6B56D" stroke-opacity="0.18"/>
+  <circle cx="320" cy="240" r="108" stroke="#648CFF" stroke-opacity="0.16" stroke-dasharray="3 5"/>
+
+  <!-- Network Telemetry Nodes -->
+  <line x1="115" y1="150" x2="225" y2="195" stroke="#648CFF" stroke-opacity="0.35" stroke-width="1.2"/>
+  <line x1="525" y1="150" x2="415" y2="195" stroke="#D6B56D" stroke-opacity="0.35" stroke-width="1.2"/>
+  <line x1="130" y1="355" x2="235" y2="300" stroke="#10B981" stroke-opacity="0.35" stroke-width="1.2"/>
+  <line x1="510" y1="355" x2="405" y2="300" stroke="#EF4444" stroke-opacity="0.35" stroke-width="1.2"/>
+
+  <!-- Central Verification Shield -->
+  <path d="M320 92L428 134V228C428 308 380 368 320 398C260 368 212 308 212 228V134L320 92Z"
+        fill="url(#shieldGrad)" stroke="url(#goldStroke)" stroke-width="2.5"/>
+  <path d="M320 118L404 152V226C404 291 366 341 320 368C274 341 236 291 236 226V152L320 118Z"
+        fill="#0B1220" stroke="#D6B56D" stroke-opacity="0.28" stroke-width="1"/>
+
+  <!-- Shield Scan Core Checkmark -->
+  <circle cx="320" cy="236" r="46" fill="#151E2E" stroke="#D6B56D" stroke-width="2"/>
+  <path d="M300 237L314 251L344 219" stroke="#10B981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Floating Diagnostic Cards -->
+  <g>
+    <rect x="40" y="102" width="166" height="62" rx="12" fill="#151E2E" stroke="#648CFF" stroke-opacity="0.4"/>
+    <circle cx="62" cy="124" r="5" fill="#648CFF"/>
+    <text x="76" y="128" fill="#F8FAFC" font-family="Inter, sans-serif" font-size="11" font-weight="600">NLP + TF-IDF Engine</text>
+    <text x="58" y="148" fill="#94A3B8" font-family="Manrope, sans-serif" font-size="10">Fee &amp; trap detection active</text>
+  </g>
+
+  <g>
+    <rect x="434" y="102" width="168" height="62" rx="12" fill="#151E2E" stroke="#D6B56D" stroke-opacity="0.45"/>
+    <circle cx="456" cy="124" r="5" fill="#D6B56D"/>
+    <text x="470" y="128" fill="#F8FAFC" font-family="Inter, sans-serif" font-size="11" font-weight="600">EasyOCR Poster Scan</text>
+    <text x="452" y="148" fill="#94A3B8" font-family="Manrope, sans-serif" font-size="10">Image flyer text extraction</text>
+  </g>
+
+  <g>
+    <rect x="44" y="330" width="174" height="62" rx="12" fill="#151E2E" stroke="#10B981" stroke-opacity="0.45"/>
+    <circle cx="66" cy="352" r="5" fill="#10B981"/>
+    <text x="80" y="356" fill="#F8FAFC" font-family="Inter, sans-serif" font-size="11" font-weight="600">Domain Verification</text>
+    <text x="62" y="376" fill="#94A3B8" font-family="Manrope, sans-serif" font-size="10">SSRF-guarded URL check</text>
+  </g>
+
+  <g>
+    <rect x="424" y="330" width="176" height="62" rx="12" fill="#151E2E" stroke="#EF4444" stroke-opacity="0.45"/>
+    <circle cx="446" cy="352" r="5" fill="#EF4444"/>
+    <text x="460" y="356" fill="#F8FAFC" font-family="Inter, sans-serif" font-size="11" font-weight="600">Advance-Fee Alert</text>
+    <text x="442" y="376" fill="#94A3B8" font-family="Manrope, sans-serif" font-size="10">Security deposit flagged</text>
+  </g>
+</svg>

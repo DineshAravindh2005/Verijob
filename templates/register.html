@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Create Account | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:540px;">
+    <div class="card gold-border">
+      <div class="tab-bar" style="display:flex; width:100%;">
+        <a href="{{ url_for('auth.login') }}" class="tab-btn" style="flex:1; text-align:center;">Sign In</a>
+        <a href="{{ url_for('auth.register') }}" class="tab-btn active" style="flex:1; text-align:center;">Create Account</a>
+      </div>
+
+      <h2 style="margin-bottom:6px;">Start Safer Job Verification</h2>
+      <p class="text-muted" style="font-size:0.9rem; margin-bottom:22px;">
+        Passwords are hashed securely via cryptographic salted digests and never stored in plain text.
+      </p>
+
+      {% set fd = form_data|default({}) %}
+      <form method="POST" action="{{ url_for('auth.register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label" for="fullName">Full Name</label>
+          <input class="form-control" id="fullName" name="full_name" type="text" required value="{{ fd.full_name|default('') }}" placeholder="e.g., Arjun Verma" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regEmail">Email Address</label>
+          <input class="form-control" id="regEmail" name="email" type="email" required value="{{ fd.email|default('') }}" placeholder="arjun@college.edu" />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="roleSelect">Account Profile</label>
+            <select class="form-control" id="roleSelect" name="role">
+              <option value="student" {% if fd.role == 'student' %}selected{% endif %}>Student / Fresher</option>
+              <option value="job_seeker" {% if fd.role != 'student' %}selected{% endif %}>Job Seeker</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="orgInput">College / Organization</label>
+            <input class="form-control" id="orgInput" name="organization_or_college" type="text" value="{{ fd.organization_or_college|default('') }}" placeholder="Optional" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="regPass">Password</label>
+            <input class="form-control" id="regPass" name="password" type="password" minlength="8" required placeholder="8+ chars, letter & digit" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regConfirm">Confirm Password</label>
+            <input class="form-control" id="regConfirm" name="confirm_password" type="password" minlength="8" required placeholder="Repeat password" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Verified Workspace</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

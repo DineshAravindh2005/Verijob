@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERIJOB AI — Verify Before You Apply</title>
+  <link rel="icon" type="image/svg+xml" href="../static/images/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+</head>
+<body>
+  <div id="dbPreviewBanner" class="system-banner hidden">
+    <div class="container">
+      Local Preview Storage Active &mdash; Import <code>database.sql</code> and configure <code>.env</code> for MySQL 8.0 persistence.
+    </div>
+  </div>
+
+  <div id="liveServerNotice" class="system-banner hidden">
+    <div class="container">
+      Static Live Preview Mode &mdash; Interactive AI scans &amp; MySQL dashboards connect to Flask at <code>http://127.0.0.1:5000/</code>.
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand-logo" href="/" data-route="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L20 5.5V11.5C20 16.5 16.5 20.5 12 22C7.5 20.5 4 16.5 4 11.5V5.5L12 2Z" stroke="#D6B56D" stroke-width="2"/>
+            <path d="M8.8 12.2L11.1 14.4L15.6 9.8" stroke="#648CFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>VERIJOB <span class="brand-gold">AI</span></span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="mobileNavToggle" aria-label="Toggle Menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        Menu
+      </button>
+
+      <ul class="nav-links" id="primaryNav">
+        <li><a href="/" data-route="/" class="active">Home</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="/company-search" data-route="/company-search">Companies</a></li>
+        <li><a href="/community-reports" data-route="/community-reports">Reports</a></li>
+        <li><a href="#about">About</a></li>
+        <li id="navAuthItem"><a href="/login" data-route="/login">Login</a></li>
+        <li>
+          <a href="/scanner" data-route="/scanner" class="nav-cta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+            </svg>
+            Analyze a Job
+          </a>
+        </li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-kicker">
+            <span class="live-dot" aria-hidden="true"></span>
+            AI-Powered Recruitment Cybersecurity Platform
+          </div>
+
+          <h1 style="letter-spacing:-0.035em;">
+            YOUR CAREER DESERVES<br>
+            <span class="hero-gold-gradient">A SAFER START.</span>
+          </h1>
+
+          <p class="hero-sub">
+            Intelligent recruitment verification powered by AI. Identify suspicious job offers before they put your money, identity, or career at risk.
+          </p>
+
+          <div class="hero-actions">
+            <a href="/scanner" data-route="/scanner" class="btn btn-primary btn-lg">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 2L20 5.5V11.5C20 16.5 16.5 20.5 12 22C7.5 20.5 4 16.5 4 11.5V5.5L12 2Z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+              <span>Analyze a Job</span>
+              <svg class="arrow-shift" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </a>
+
+            <a href="#features" class="btn btn-secondary btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+              </svg>
+              <span>Explore Platform</span>
+            </a>
+
+            <a href="/company-search" data-route="/company-search" class="btn btn-gold-outline btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
+              </svg>
+              <span>Company Lookup</span>
+            </a>
+          </div>
+
+          <!-- Quick Input Mode Dock -->
+          <div class="quick-mode-dock">
+            <a href="/scanner?tab=text" data-route="/scanner?tab=text" class="quick-mode-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D6B56D" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              </svg>
+              Scan Job Text
+            </a>
+            <a href="/scanner?tab=image" data-route="/scanner?tab=image" class="quick-mode-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#648CFF" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+              </svg>
+              Poster Image (EasyOCR)
+            </a>
+            <a href="/scanner?tab=url" data-route="/scanner?tab=url" class="quick-mode-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+              Inspect Job URL
+            </a>
+            <a href="/community-reports" data-route="/community-reports" class="quick-mode-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              Report Scam
+            </a>
+          </div>
+
+          <div class="hero-trust-strip">
+            <span class="hero-trust-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+              TF-IDF + Logistic Regression
+            </span>
+            <span class="hero-trust-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+              EasyOCR Flyer Extraction
+            </span>
+            <span class="hero-trust-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+              SSRF-Guarded URL Analysis
+            </span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <img src="../static/images/hero-cyber.svg" alt="VERIJOB AI Cybersecurity Recruitment Intelligence Graphic" />
+          <div class="hero-telemetry-bar">
+            <div>
+              <span class="badge badge-low" style="font-size:0.74rem;">ML Engine Online</span>
+              <span class="text-muted" style="margin-left:8px;">12 Fraud Vector Checks Active</span>
+            </div>
+            <a href="/scanner?demo=fraud" data-route="/scanner?demo=fraud" class="btn btn-sm btn-primary">Try Demo Scam Scan</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Workspace Statistics -->
+    <section class="section section-muted" style="padding:46px 0;">
+      <div class="container">
+        <div class="grid-4">
+          <div class="card stat-card card-hover">
+            <div class="metric-label">Jobs Audited in Workspace</div>
+            <div class="metric-value" id="statTotalScans">3</div>
+            <div class="form-hint">Live database verification records</div>
+          </div>
+          <div class="card stat-card card-hover">
+            <div class="metric-label">Higher-Risk Offers Flagged</div>
+            <div class="metric-value text-danger" id="statHighRisk">1</div>
+            <div class="form-hint">Score 61&ndash;100 security detections</div>
+          </div>
+          <div class="card stat-card card-hover">
+            <div class="metric-label">Verified Company Profiles</div>
+            <div class="metric-value text-success" id="statVerifiedCompanies">2</div>
+            <div class="form-hint">Backed by directory evidence</div>
+          </div>
+          <div class="card stat-card card-hover">
+            <div class="metric-label">ML Holdout Accuracy</div>
+            <div class="metric-value text-blue" id="statModelAccuracy">100.0%</div>
+            <div class="form-hint" id="statTrainingHint">Evaluated on 320 benchmark samples</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Feature Matrix -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Core Capabilities</span>
+          <h2>Enterprise-Grade Recruitment Fraud Intelligence</h2>
+          <p>Every submission passes through multi-layered machine learning, linguistic trap rules, domain verification, and community intelligence.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card bento-card card-hover">
+            <div class="icon-box icon-box-gold">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/>
+                <circle cx="12" cy="14" r="2"/>
+              </svg>
+            </div>
+            <span class="badge badge-gold" style="margin-bottom:10px;">01 &bull; NLP + ML</span>
+            <h3>Explainable AI Risk Engine</h3>
+            <p class="text-muted">Combines TF-IDF text vectorization and Logistic Regression probability with weighted detectors for fees, deposits, urgency, and KYC harvesting.</p>
+            <a href="/scanner?tab=text" data-route="/scanner?tab=text" class="card-action-link">Launch Text Scanner &rarr;</a>
+          </div>
+
+          <div class="card bento-card card-hover">
+            <div class="icon-box icon-box-blue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </div>
+            <span class="badge badge-info" style="margin-bottom:10px;">02 &bull; EasyOCR</span>
+            <h3>Screenshot &amp; Flyer Scanner</h3>
+            <p class="text-muted">Upload WhatsApp forwards or campus poster flyers. EasyOCR extracts text cleanly so you can review, edit, and run a full fraud check within seconds.</p>
+            <a href="/scanner?tab=image" data-route="/scanner?tab=image" class="card-action-link">Scan Flyer Image &rarr;</a>
+          </div>
+
+          <div class="card bento-card card-hover">
+            <div class="icon-box icon-box-emerald">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+            </div>
+            <span class="badge badge-low" style="margin-bottom:10px;">03 &bull; SSRF Safe</span>
+            <h3>Protected URL Inspection</h3>
+            <p class="text-muted">Validates external job links against private-IP SSRF traps, shortened URLs, unencrypted HTTP, domain spoofing, and recruiter email mismatches.</p>
+            <a href="/scanner?tab=url" data-route="/scanner?tab=url" class="card-action-link">Verify Job Link &rarr;</a>
+          </div>
+
+          <div class="card bento-card card-hover">
+            <div class="icon-box icon-box-gold">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
+              </svg>
+            </div>
+            <span class="badge badge-gold" style="margin-bottom:10px;">04 &bull; Directory</span>
+            <h3>Company Intelligence</h3>
+            <p class="text-muted">Distinguishes clearly between Verified, Unverified, Suspicious Indicators, and Insufficient Information&mdash;never fabricating company legitimacy.</p>
+            <a href="/company-search" data-route="/company-search" class="card-action-link">Search Companies &rarr;</a>
+          </div>
+
+          <div class="card bento-card card-hover">
+            <div class="icon-box icon-box-amber">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <span class="badge badge-medium" style="margin-bottom:10px;">05 &bull; Moderated</span>
+            <h3>Community Alert Ledger</h3>
+            <p class="text-muted">Report suspicious recruiters with screenshots. Personal contacts are masked and reports require administrator verification before public display.</p>
+            <a href="/community-reports" data-route="/community-reports" class="card-action-link">View Alerts &amp; Report &rarr;</a>
+          </div>
+
+          <div class="card bento-card card-hover">
+            <div class="icon-box icon-box-blue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+            </div>
+            <span class="badge badge-info" style="margin-bottom:10px;">06 &bull; Analytics</span>
+            <h3>Student &amp; Admin Dashboards</h3>
+            <p class="text-muted">Interactive Chart.js trends, personal scan history logs, role-based access control, and an administrator moderation console.</p>
+            <a href="/login" data-route="/login" class="card-action-link">Open Workspace &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="section section-muted">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Workflow</span>
+          <h2>How VERIJOB AI Protects You in 3 Steps</h2>
+          <p>From pasted recruiter message or job flyer screenshot to an actionable cybersecurity risk breakdown.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card card-hover">
+            <div class="step-badge-num badge-gold">01</div>
+            <h3>Submit Text, Image, or URL</h3>
+            <p class="text-muted">Paste an email or description, drop a recruitment flyer screenshot for EasyOCR extraction, or enter the job board URL.</p>
+          </div>
+          <div class="card card-hover">
+            <div class="step-badge-num badge-info">02</div>
+            <h3>Multi-Signal AI Inspection</h3>
+            <p class="text-muted">Scikit-learn evaluates textual patterns alongside 12 specialized rules for registration fees, security deposits, chat-only HR, and domain anomalies.</p>
+          </div>
+          <div class="card card-hover">
+            <div class="step-badge-num badge-low">03</div>
+            <h3>Review Score &amp; Safety Plan</h3>
+            <p class="text-muted">Receive an animated 0&ndash;100 risk gauge, transparent matched evidence phrases, company verification notes, and safe next steps.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why Choose + Testimonials -->
+    <section id="about" class="section">
+      <div class="container grid-2" style="align-items:center;">
+        <div>
+          <span class="badge badge-gold" style="margin-bottom:14px;">Why Choose VERIJOB AI</span>
+          <h2>Built for Transparency, Privacy &amp; Real Campus Protection</h2>
+          <p class="text-muted">
+            Fresh graduates frequently encounter fake hiring drives asking for refundable laptop deposits, ID card fees, or personal bank/OTP details on messaging apps.
+            VERIJOB AI empowers candidates with explainable diagnostics instead of black-box guesses.
+          </p>
+          <ul style="color:var(--text-secondary); padding-left:20px; margin-bottom:24px;">
+            <li>Separates verified registries from unverified entities honestly.</li>
+            <li>Never exposes raw personal recruiter phone numbers or unmoderated accusations publicly.</li>
+            <li>Includes explicit statistical estimate notices instead of fabricated legal guarantees.</li>
+          </ul>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <a href="/register" data-route="/register" class="btn btn-primary">Create Free Student Account</a>
+            <a href="/community-reports" data-route="/community-reports" class="btn btn-ghost">Browse Community Ledger</a>
+          </div>
+        </div>
+
+        <div class="card gold-border">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0;">Student Perspectives</h3>
+            <span class="badge badge-info">Sample Demo Content</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div style="padding:16px; border-radius:12px; background:#0D1422; border:1px solid var(--border-subtle);">
+              <p style="margin:0 0 6px; font-size:0.92rem;">&ldquo;Uploading the WhatsApp flyer screenshot highlighted a hidden Rs. 1,499 portal fee clause I almost missed during exam week.&rdquo;</p>
+              <span class="form-hint">Ananya K. &bull; B.Tech Final Year (Illustrative Demo Story)</span>
+            </div>
+            <div style="padding:16px; border-radius:12px; background:#0D1422; border:1px solid var(--border-subtle);">
+              <p style="margin:0 0 6px; font-size:0.92rem;">&ldquo;Seeing the domain mismatch between a Gmail HR contact and the claimed enterprise name saved me from sharing my PAN card scan.&rdquo;</p>
+              <span class="form-hint">Rohan M. &bull; Graduate Analyst Applicant (Illustrative Demo Story)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section section-muted">
+      <div class="container" style="max-width:860px;">
+        <div class="section-header" style="text-align:center; margin-left:auto; margin-right:auto;">
+          <span class="eyebrow">Frequently Asked Questions</span>
+          <h2>Common Verification Questions</h2>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-question">Does a High Risk score prove a company is legally fraudulent? <span>+</span></button>
+          <div class="faq-answer">No. Every score from 0 to 100 is an AI-assisted statistical and heuristic estimate highlighting risk patterns. Always independently confirm via a company's official corporate careers site before making decisions.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-question">What do the three risk bands (0&ndash;30, 31&ndash;60, 61&ndash;100) mean? <span>+</span></button>
+          <div class="faq-answer">0&ndash;30 indicates lower detected risk, 31&ndash;60 indicates moderate warning signs needing extra verification, and 61&ndash;100 indicates higher detected risk with strong indicators such as fee requests or identity harvesting.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-question">Are submitted scam reports shown publicly immediately? <span>+</span></button>
+          <div class="faq-answer">No. Every report enters a pending moderation queue reviewed by administrators to protect against false accusations, and sensitive personal contact details are masked publicly.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-question">Can VERIJOB AI scan job flyers from images and links? <span>+</span></button>
+          <div class="faq-answer">Yes. The scanner extracts text from uploaded PNG/JPG/WEBP images via EasyOCR for interactive editing, and checks public http/https job links under SSRF protections.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA Banner -->
+    <section class="section" style="padding:56px 0 18px;">
+      <div class="container">
+        <div class="cta-showcase">
+          <div>
+            <span class="badge badge-gold" style="margin-bottom:10px;">Instant AI Risk Screening</span>
+            <h2 style="margin-bottom:8px;">Verify Before You Share Money or Identity</h2>
+            <p class="text-muted" style="margin:0; max-width:560px;">Screen any job advertisement, screenshot, or URL in seconds with explainable AI indicators.</p>
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <a href="/scanner" data-route="/scanner" class="btn btn-primary btn-lg">Start Free Job Scan</a>
+            <a href="/login" data-route="/login" class="btn btn-secondary btn-lg">Sign In to Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-logo" style="margin-bottom:12px;">
+            <span class="brand-mark" style="width:32px; height:32px;" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2L20 5.5V11.5C20 16.5 16.5 20.5 12 22C7.5 20.5 4 16.5 4 11.5V5.5L12 2Z" stroke="#D6B56D" stroke-width="2"/>
+                <path d="M8.8 12.2L11.1 14.4L15.6 9.8" stroke="#648CFF" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>VERIJOB <span class="brand-gold">AI</span></span>
+          </div>
+          <p class="text-muted" style="font-size:0.9rem; max-width:350px;">
+            Verify Before You Apply. AI-powered recruitment risk intelligence protecting students, fresh graduates, and job seekers from advance-fee traps and impersonated hiring drives.
+          </p>
+        </div>
+        <div>
+          <h4>Platform</h4>
+          <ul>
+            <li><a href="/scanner" data-route="/scanner">AI Job Scanner</a></li>
+            <li><a href="/company-search" data-route="/company-search">Company Intelligence</a></li>
+            <li><a href="/community-reports" data-route="/community-reports">Community Alerts</a></li>
+            <li><a href="/dashboard" data-route="/dashboard">Analytics Dashboard</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Navigation</h4>
+          <ul>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="/login" data-route="/login">Sign In / Register</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Trust &amp; Contact</h4>
+          <ul>
+            <li>Trust Desk: trust@verijob-ai.local</li>
+            <li>Academic Demo &amp; Hackathon Suite</li>
+            <li>Safety Notice: Scores are risk estimates, never legal proof.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 VERIJOB AI &mdash; Recruitment Cybersecurity Platform</span>
+        <span>Built with Python, Flask, MySQL, Scikit-learn, EasyOCR &amp; Chart.js</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../static/js/main.js"></script>
+  <script src="../static/js/home_hydrator.js"></script>
+</body>
+</html>

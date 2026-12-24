@@ -1,0 +1,125 @@
+{
+  "model_name": "TF-IDF (1-2 gram) + LogisticRegression",
+  "dataset_path": "job_fraud_dataset.csv",
+  "total_samples": 320,
+  "train_samples": 256,
+  "test_samples": 64,
+  "fraud_samples": 160,
+  "legit_samples": 160,
+  "accuracy": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_score": 1.0,
+  "roc_auc": 1.0,
+  "confusion_matrix": [
+    [
+      32,
+      0
+    ],
+    [
+      0,
+      32
+    ]
+  ],
+  "top_fraud_tokens": [
+    {
+      "token": "direct",
+      "weight": 0.7448
+    },
+    {
+      "token": "whatsapp",
+      "weight": 0.737
+    },
+    {
+      "token": "weekly",
+      "weight": 0.7166
+    },
+    {
+      "token": "usd",
+      "weight": 0.688
+    },
+    {
+      "token": "prior",
+      "weight": 0.6518
+    },
+    {
+      "token": "card",
+      "weight": 0.6416
+    },
+    {
+      "token": "joining",
+      "weight": 0.6322
+    },
+    {
+      "token": "mnc",
+      "weight": 0.6109
+    },
+    {
+      "token": "telegram",
+      "weight": 0.6103
+    },
+    {
+      "token": "today",
+      "weight": 0.5751
+    },
+    {
+      "token": "pass",
+      "weight": 0.5688
+    },
+    {
+      "token": "required",
+      "weight": 0.5661
+    }
+  ],
+  "top_legit_tokens": [
+    {
+      "token": "lpa contact",
+      "weight": -0.7776
+    },
+    {
+      "token": "inr lpa",
+      "weight": -0.6884
+    },
+    {
+      "token": "include",
+      "weight": -0.5578
+    },
+    {
+      "token": "lpa",
+      "weight": -0.5478
+    },
+    {
+      "token": "interviews",
+      "weight": -0.5252
+    },
+    {
+      "token": "official",
+      "weight": -0.5094
+    },
+    {
+      "token": "structured",
+      "weight": -0.5035
+    },
+    {
+      "token": "links",
+      "weight": -0.4553
+    },
+    {
+      "token": "days",
+      "weight": -0.4364
+    },
+    {
+      "token": "assessment",
+      "weight": -0.4315
+    },
+    {
+      "token": "paid",
+      "weight": -0.4217
+    },
+    {
+      "token": "mentorship",
+      "weight": -0.4217
+    }
+  ],
+  "trained_at_utc": "2026-12-07T17:13:59.708842+00:00"
+}

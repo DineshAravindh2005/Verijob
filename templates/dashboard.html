@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}User Dashboard | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:38px;">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:24px;">
+      <div>
+        <span class="badge badge-gold" style="margin-bottom:8px;">{{ current_user.role|replace('_', ' ')|title }} Security Workspace</span>
+        <h1 style="margin-bottom:4px;">Hello, {{ current_user.full_name }}</h1>
+        <p class="text-muted" style="margin:0;">Track your verification analytics, recent scans, community alerts, and profile settings.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{{ url_for('analysis.scanner_page') }}" class="btn btn-primary">+ Quick Job Scan</a>
+        <a href="{{ url_for('reports.community_reports') }}" class="btn btn-secondary">Report Fraud</a>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <a href="{{ url_for('dashboard.user_dashboard', tab='overview') }}" class="tab-btn {% if active_tab != 'profile' %}active{% endif %}">Analytics Overview</a>
+      <a href="{{ url_for('dashboard.user_dashboard', tab='profile') }}" class="tab-btn {% if active_tab == 'profile' %}active{% endif %}">Profile &amp; Password</a>
+    </div>
+
+    {% if active_tab == 'profile' %}
+      <div class="grid-2">
+        <div class="card gold-border">
+          <h3 style="margin-bottom:14px;">Profile Details</h3>
+          <form method="POST" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="action" value="update_info" />
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input class="form-control" value="{{ current_user.email }}" disabled />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profName">Full Name</label>
+              <input class="form-control" id="profName" name="full_name" value="{{ current_user.full_name }}" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profOrg">College / Organization</label>
+              <input class="form-control" id="profOrg" name="organization_or_college" value="{{ current_user.organization_or_college or '' }}" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Change Password</h3>
+          <form method="POST" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="action" value="change_password" />
+            <div class="form-group">
+              <label class="form-label" for="curPw">Current Password</label>
+              <input class="form-control" id="curPw" name="current_password" type="password" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="newPwDash">New Password</label>
+              <input class="form-control" id="newPwDash" name="new_password" type="password" minlength="8" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="confPwDash">Confirm New Password</label>
+              <input class="form-control" id="confPwDash" name="confirm_password" type="password" minlength="8" required />
+            </div>
+            <button type="submit" class="btn btn-secondary">Update Password</button>
+          </form>
+        </div>
+      </div>
+
+    {% else %}
+      <!-- KPI Row -->
+      <div class="grid-4" style="margin-bottom:26px;">
+        <div class="card stat-card">
+          <div class="metric-label">Total Jobs Analyzed</div>
+          <div class="metric-value">{{ stats.total_scans }}</div>
+          <div class="form-hint">Across text, OCR &amp; URLs</div>
+        </div>
+        <div class="card stat-card">
+          <div class="metric-label">Higher-Risk Detected</div>
+          <div class="metric-value text-danger">{{ stats.high_risk }}</div>
+          <div class="form-hint">Score 61&ndash;100</div>
+        </div>
+        <div class="card stat-card">
+          <div class="metric-label">Moderate Risk</div>
+          <div class="metric-value text-warning">{{ stats.medium_risk }}</div>
+          <div class="form-hint">Score 31&ndash;60</div>
+        </div>
+        <div class="card stat-card">
+          <div class="metric-label">Lower Risk</div>
+          <div class="metric-value text-success">{{ stats.low_risk }}</div>
+          <div class="form-hint">Score 0&ndash;30</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid-2" style="margin-bottom:26px;">
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Risk Band Distribution</h3>
+          <div style="height:260px;"><canvas id="riskDistributionChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Recent Scan Risk Trend</h3>
+          <div style="height:260px;"><canvas id="riskTrendChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Recent Scans & Alerts Row -->
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0;">Recent Scans</h3>
+            <a href="{{ url_for('dashboard.scan_history') }}" class="btn btn-sm btn-ghost">View Full History</a>
+          </div>
+          {% if recent_scans %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Role</th><th>Score</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {% for s in recent_scans %}
+                    <tr>
+                      <td>
+                        <strong>{{ s.job_listing.job_title if s.job_listing else 'Job Scan' }}</strong>
+                        <div class="form-hint">{{ s.company.name if s.company else (s.job_listing.company_name_input if s.job_listing else '') }}</div>
+                      </td>
+                      <td class="font-num"><strong>{{ s.overall_risk_score }}</strong></td>
+                      <td><span class="badge badge-{{ s.risk_level|lower }}">{{ s.risk_level }}</span></td>
+                      <td><a href="{{ url_for('analysis.view_result', scan_id=s.id) }}" class="btn btn-sm btn-secondary">Inspect</a></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-muted">No scans performed yet. Click <strong>+ Quick Job Scan</strong> to evaluate a posting.</p>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0;">Recent Community Alerts</h3>
+            <a href="{{ url_for('reports.community_reports') }}" class="btn btn-sm btn-ghost">All Alerts</a>
+          </div>
+          {% if recent_alerts %}
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              {% for rep in recent_alerts %}
+                <div style="padding:12px; border-radius:10px; background:#0D1422; border:1px solid var(--border-subtle);">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong>{{ rep.company_name }}</strong>
+                    <span class="badge badge-approved">Moderated</span>
+                  </div>
+                  <div class="form-hint">{{ rep.job_title }} &bull; {{ rep.incident_date }}</div>
+                  <p class="text-muted" style="margin:6px 0 0; font-size:0.86rem;">{{ rep.description[:130] }}{% if rep.description|length > 130 %}...{% endif %}</p>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted">No moderated alerts available.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <script id="dashboardChartData" type="application/json">{{ chart_payload|tojson }}</script>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,102 @@
+"""Application configuration for VERIJOB AI."""
+
+from __future__ import annotations
+
+import os
+import secrets
+from datetime import timedelta
+from pathlib import Path
+from urllib.parse import quote_plus
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def _load_or_create_secret_key(instance_dir: Path) -> str:
+    """Return environment SECRET_KEY or persist a strong local dev secret."""
+    env_secret = os.environ.get("SECRET_KEY", "").strip()
+    if env_secret:
+        return env_secret
+    instance_dir.mkdir(parents=True, exist_ok=True)
+    secret_file = instance_dir / ".secret_key"
+    if secret_file.exists():
+        stored = secret_file.read_text(encoding="utf-8").strip()
+        if len(stored) >= 32:
+            return stored
+    generated = secrets.token_hex(32)
+    secret_file.write_text(generated, encoding="utf-8")
+    return generated
+
+
+def build_mysql_uri() -> str:
+    """Build SQLAlchemy MySQL connection string from environment settings."""
+    explicit_url = os.environ.get("DATABASE_URL", "").strip()
+    if explicit_url:
+        return explicit_url
+
+    host = os.environ.get("MYSQL_HOST", "127.0.0.1").strip()
+    port = os.environ.get("MYSQL_PORT", "3306").strip()
+    user = os.environ.get("MYSQL_USER", "root").strip()
+    password = os.environ.get("MYSQL_PASSWORD", "")
+    database = os.environ.get("MYSQL_DATABASE", "verijob_ai").strip()
+
+    encoded_user = quote_plus(user)
+    encoded_pass = quote_plus(password)
+    auth = f"{encoded_user}:{encoded_pass}" if password else encoded_user
+    return f"mysql+pymysql://{auth}@{host}:{port}/{database}?charset=utf8mb4"
+
+
+class Config:
+    """Base configuration shared across environments."""
+
+    APP_NAME = "VERIJOB AI"
+    APP_TAGLINE = "Verify Before You Apply."
+    BASE_DIR = BASE_DIR
+    INSTANCE_DIR = BASE_DIR / "instance"
+    UPLOAD_FOLDER = BASE_DIR / "uploads"
+    SCAN_UPLOAD_FOLDER = UPLOAD_FOLDER / "scans"
+    REPORT_UPLOAD_FOLDER = UPLOAD_FOLDER / "reports"
+    DATASET_PATH = BASE_DIR / "dataset" / "job_fraud_dataset.csv"
+    MODEL_ARTIFACT_PATH = BASE_DIR / "ai_engine" / "artifacts" / "fraud_model.joblib"
+    METRICS_ARTIFACT_PATH = BASE_DIR / "dataset" / "model_metrics.json"
+
+    SECRET_KEY = _load_or_create_secret_key(INSTANCE_DIR)
+    SQLALCHEMY_DATABASE_URI = build_mysql_uri()
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+    }
+
+    # Security & Session Cookie Settings
+    SESSION_COOKIE_NAME = "verijob_session"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.environ.get("VERIJOB_HTTPS", "0") == "1"
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
+
+    # Upload Limits & Image Security
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB strict ceiling
+    ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+    # URL Fetching & SSRF Safeguards
+    URL_FETCH_TIMEOUT = 6
+    URL_FETCH_MAX_BYTES = 512 * 1024  # 512 KB
+    URL_MAX_REDIRECTS = 3
+
+    # Rate Limiting
+    RATE_LIMIT_ENABLED = True
+
+
+class TestingConfig(Config):
+    """Isolated configuration used by automated pytest suite."""
+
+    TESTING = True
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "VERIJOB_TEST_DATABASE_URI", "sqlite:///:memory:"
+    )
+    SQLALCHEMY_ENGINE_OPTIONS = {}
+    RATE_LIMIT_ENABLED = False
+    WTF_CSRF_ENABLED = False

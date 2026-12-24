@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+ai_engine/artifacts/easyocr_models/
+uploads/scans/*.png
+uploads/scans/*.jpg
+uploads/scans/*.jpeg
+uploads/scans/*.webp
+uploads/reports/*.png
+uploads/reports/*.jpg
+uploads/reports/*.jpeg
+uploads/reports/*.webp

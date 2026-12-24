@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Company Intelligence | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:42px;">
+  <div class="container">
+    <div class="section-header" style="margin-bottom:26px;">
+      <span class="eyebrow">Employer Directory</span>
+      <h1>Company Intelligence &amp; Verification Lookup</h1>
+      <p>Search organizations to check domain records, evidence-backed verification status, approved community alerts, and previously scanned job postings.</p>
+    </div>
+
+    <div class="card gold-border" style="margin-bottom:26px;">
+      <form method="GET" action="{{ url_for('company.company_search') }}" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <input class="form-control" name="q" value="{{ q|default('') }}" placeholder="Search company name, official domain (e.g. stackgrid.io), or industry..." style="flex:1; min-width:240px;" />
+        <select class="form-control" name="status" style="width:230px;">
+          <option value="">All Verification Tiers</option>
+          <option value="verified" {% if status_filter == 'verified' %}selected{% endif %}>Verified Information</option>
+          <option value="unverified" {% if status_filter == 'unverified' %}selected{% endif %}>Unverified Information</option>
+          <option value="suspicious" {% if status_filter == 'suspicious' %}selected{% endif %}>Suspicious Indicators</option>
+          <option value="insufficient_info" {% if status_filter == 'insufficient_info' %}selected{% endif %}>Insufficient Information</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Search Directory</button>
+      </form>
+    </div>
+
+    {% if selected_company %}
+      <div style="margin-bottom:18px;">
+        <a href="{{ url_for('company.company_search') }}" class="btn btn-sm btn-ghost">&larr; Back to Directory</a>
+      </div>
+      <div class="card gold-border" style="margin-bottom:24px;">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; align-items:center;">
+          <div>
+            <h2 style="margin-bottom:4px;">{{ selected_company.name }}</h2>
+            <div class="text-muted" style="font-size:0.9rem;">
+              Industry: {{ selected_company.industry or 'Not Specified' }} &bull; HQ: {{ selected_company.headquarters or 'Unknown' }}
+            </div>
+          </div>
+          <span class="badge badge-{{ 'insufficient' if selected_company.verification_status == 'insufficient_info' else selected_company.verification_status }}">
+            {{ selected_company.status_label }}
+          </span>
+        </div>
+
+        <div class="grid-3" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-subtle); font-size:0.9rem;">
+          <div>
+            <div class="form-hint">Official Website</div>
+            {% if selected_company.official_website %}
+              <a href="{{ selected_company.official_website }}" target="_blank" rel="noopener noreferrer">{{ selected_company.official_website }}</a>
+            {% else %}
+              <span class="text-muted">No verified website listed</span>
+            {% endif %}
+          </div>
+          <div>
+            <div class="form-hint">Domain</div>
+            <span>{{ selected_company.official_domain or 'Insufficient domain record' }}</span>
+          </div>
+          <div>
+            <div class="form-hint">HR Contact Record</div>
+            <span>{{ selected_company.hr_contact_email or 'Unlisted' }}</span>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; padding:12px; border-radius:10px; background:#0D1422; border:1px solid var(--border-subtle); font-size:0.88rem;">
+          <strong>Verification Evidence Notes:</strong> {{ selected_company.verification_evidence or 'Insufficient independent information currently on record.' }}
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Approved Community Alerts ({{ selected_reports|length }})</h3>
+          {% if selected_reports %}
+            {% for rep in selected_reports %}
+              <div style="padding:12px; border-radius:10px; background:#0D1422; margin-bottom:10px; border:1px solid var(--border-subtle);">
+                <strong>{{ rep.job_title }}</strong>
+                <div class="form-hint">Incident: {{ rep.incident_date }} &bull; Contact: {{ rep.masked_contact }}</div>
+                <p class="text-muted" style="margin:6px 0 0; font-size:0.88rem;">{{ rep.description }}</p>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted">No moderator-approved community reports filed against this company.</p>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h3>Scanned Job Listings ({{ selected_listings|length }})</h3>
+          {% if selected_listings %}
+            {% for job in selected_listings %}
+              <div style="padding:12px; border-radius:10px; background:#0D1422; margin-bottom:10px; border:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div>
+                  <strong>{{ job.job_title }}</strong>
+                  <div class="form-hint">{{ job.created_at.strftime('%Y-%m-%d') }} &bull; Mode: {{ job.input_mode|upper }}</div>
+                </div>
+                {% if job.scan_result %}
+                  <span class="badge badge-{{ job.scan_result.risk_level|lower }}">
+                    {{ job.scan_result.overall_risk_score }}/100 ({{ job.scan_result.risk_level }})
+                  </span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted">No analyzed listings stored for this company yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+    {% else %}
+      {% if results %}
+        <div class="grid-2">
+          {% for item in results %}
+            {% set c = item.company %}
+            <div class="card card-hover">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;">
+                <div>
+                  <h3 style="margin-bottom:4px;">{{ c.name }}</h3>
+                  <div class="form-hint">{{ c.official_domain or 'Domain unverified' }} &bull; {{ c.industry or 'Industry unlisted' }}</div>
+                </div>
+                <span class="badge badge-{{ 'insufficient' if c.verification_status == 'insufficient_info' else c.verification_status }}">
+                  {{ c.status_label }}
+                </span>
+              </div>
+              <p class="text-muted" style="font-size:0.88rem; min-height:42px;">{{ c.verification_evidence or 'Insufficient information available.' }}</p>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
+                <span class="form-hint">{{ item.job_count }} Scans &bull; {{ item.approved_report_count }} Approved Alerts</span>
+                <a href="{{ url_for('company.company_detail', company_id=c.id) }}" class="btn btn-sm btn-secondary">Inspect Profile</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card" style="text-align:center; padding:42px;">
+          <h3>No Matching Companies Found</h3>
+          <p class="text-muted">Try another company keyword or scan a new job posting first.</p>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

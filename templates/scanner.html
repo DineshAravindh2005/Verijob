@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}AI Job Scanner | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:42px;">
+  <div class="container" style="max-width:980px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:24px;">
+      <div>
+        <span class="badge badge-gold" style="margin-bottom:8px;">Multi-Modal Detection Console</span>
+        <h1 style="margin-bottom:6px; font-size:2rem;">AI Recruitment Threat Scanner</h1>
+        <p class="text-muted" style="margin:0;">Inspect pasted job offers, uploaded recruitment flyer images (EasyOCR), or external job board URLs.</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-sm btn-danger" id="btnSampleFraud">Load Demo Scam Case</button>
+        <button type="button" class="btn btn-sm btn-success" id="btnSampleLegit">Load Demo Legit Role</button>
+      </div>
+    </div>
+
+    <div class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn {% if active_tab == 'text' %}active{% endif %}" data-scanner-tab="text">A. Text Analysis</button>
+      <button type="button" class="tab-btn {% if active_tab == 'image' %}active{% endif %}" data-scanner-tab="image">B. Image Analysis (EasyOCR)</button>
+      <button type="button" class="tab-btn {% if active_tab == 'url' %}active{% endif %}" data-scanner-tab="url">C. URL Verification</button>
+    </div>
+
+    <!-- MODE A: TEXT ANALYSIS -->
+    <div id="tab-text" class="card gold-border {% if active_tab != 'text' %}hidden{% endif %}">
+      <form id="textScanForm" method="POST" action="{{ url_for('analysis.analyze_job') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="input_mode" id="textInputMode" value="text" />
+        <input type="hidden" name="image_filename" id="textImageFilename" value="" />
+        <input type="hidden" name="extracted_text" id="textRawExtracted" value="" />
+        <input type="hidden" name="ocr_confidence" id="textOcrConfidence" value="" />
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="jobTitle">Job Title *</label>
+            <input class="form-control" id="jobTitle" name="job_title" required placeholder="e.g., Junior Python Developer" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="companyName">Company Name</label>
+            <input class="form-control" id="companyName" name="company_name" placeholder="e.g., StackGrid Analytics Pvt. Ltd." />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label" for="salaryText">Salary / Compensation</label>
+            <input class="form-control" id="salaryText" name="salary_text" placeholder="e.g., INR 7.5 LPA or Rs. 25,000/wk" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="recruiterContact">Recruiter Contact Info</label>
+            <input class="form-control" id="recruiterContact" name="recruiter_contact" placeholder="Email, phone, or Telegram/WhatsApp" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="sourceUrlText">Job Link (Optional)</label>
+            <input class="form-control" id="sourceUrlText" name="source_url" placeholder="https://company.com/careers/role" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="descriptionText">Complete Job Description &amp; Instructions *</label>
+          <textarea class="form-control" id="descriptionText" name="description_text" rows="7" required placeholder="Paste full job advertisement, interview instructions, stipend rules, or recruiter message..."></textarea>
+          <div class="form-hint">Minimum 15 characters. Checked across TF-IDF ML classification + 12 payment, PII, urgency, and domain rules.</div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+          <span class="form-hint" id="textScanStatus">Ready for analysis.</span>
+          <button type="submit" class="btn btn-primary" id="btnRunTextScan">
+            <span>Run AI Fraud Analysis</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- MODE B: IMAGE OCR ANALYSIS -->
+    <div id="tab-image" class="card gold-border {% if active_tab != 'image' %}hidden{% endif %}">
+      <h3 style="margin-bottom:8px;">Extract &amp; Edit Job Poster Text with EasyOCR</h3>
+      <p class="text-muted" style="font-size:0.9rem; margin-bottom:18px;">Upload a screenshot or job flyer (PNG, JPG, JPEG, WEBP, max 5 MB). Extracted text loads cleanly below so you can verify or edit before submitting.</p>
+
+      <div class="drop-zone" id="ocrDropZone">
+        <input type="file" id="ocrFileInput" accept=".png,.jpg,.jpeg,.webp" class="hidden" />
+        <div style="font-weight:600; font-size:1rem; margin-bottom:6px;">Click to select an image or drag &amp; drop here</div>
+        <div class="form-hint">Validated strictly by image file signature &bull; Zero script execution</div>
+        <div id="ocrFileName" class="text-gold" style="margin-top:8px; font-size:0.88rem;"></div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px; margin-top:16px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" id="btnExtractOcr">Extract Text via EasyOCR</button>
+        <span class="form-hint" id="ocrStatusLabel">Select a job advertisement screenshot to inspect.</span>
+      </div>
+
+      <div id="ocrEditorWrap" class="hidden" style="margin-top:24px; padding-top:22px; border-top:1px solid var(--border-subtle);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h4 style="margin:0;">Review &amp; Edit Extracted Details</h4>
+          <span class="badge badge-info" id="ocrConfidenceBadge">Confidence: --</span>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="ocrJobTitle">Job Title *</label>
+            <input class="form-control" id="ocrJobTitle" placeholder="Review or enter job title" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ocrCompanyName">Company Name</label>
+            <input class="form-control" id="ocrCompanyName" placeholder="Extracted company (if present)" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="ocrSalary">Salary Details</label>
+            <input class="form-control" id="ocrSalary" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ocrContact">Recruiter Contact</label>
+            <input class="form-control" id="ocrContact" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ocrExtractedTextarea">Extracted Advertisement Text (Editable) *</label>
+          <textarea class="form-control" id="ocrExtractedTextarea" rows="6"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnSubmitOcrToScan">Analyze Extracted Job Details</button>
+      </div>
+    </div>
+
+    <!-- MODE C: URL VERIFICATION -->
+    <div id="tab-url" class="card gold-border {% if active_tab != 'url' %}hidden{% endif %}">
+      <h3 style="margin-bottom:8px;">SSRF-Safe URL &amp; Domain Verification</h3>
+      <p class="text-muted" style="font-size:0.9rem; margin-bottom:18px;">
+        Inspects URL syntax, resolves public DNS (blocking private/loopback networks), checks URL shorteners &amp; TLDs, and extracts safe public page metadata without executing page JavaScript.
+      </p>
+
+      <form id="urlScanForm" method="POST" action="{{ url_for('analysis.analyze_url') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label" for="urlTarget">Job Advertisement URL *</label>
+          <input class="form-control" id="urlTarget" name="url" type="url" required placeholder="https://example-company.com/careers/software-intern" />
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label" for="urlJobTitle">Job Title (Optional override)</label>
+            <input class="form-control" id="urlJobTitle" name="job_title" placeholder="Auto-filled from title if blank" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="urlCompanyName">Claimed Company</label>
+            <input class="form-control" id="urlCompanyName" name="company_name" placeholder="Optional employer name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="urlRecruiterContact">Recruiter Contact</label>
+            <input class="form-control" id="urlRecruiterContact" name="recruiter_contact" placeholder="To verify domain match" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="urlNotes">Additional Message Notes (Optional)</label>
+          <textarea class="form-control" id="urlNotes" name="notes" rows="3" placeholder="Any extra instructions sent by the recruiter alongside this link..."></textarea>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" id="btnRunUrlScan">Inspect &amp; Analyze URL</button>
+          <span class="form-hint" id="urlStatusHint">Private IP literals, localhost, and non-HTTP schemes are strictly blocked.</span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+{% endblock %}

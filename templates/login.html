@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Sign In &amp; Account Recovery | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:500px;">
+    <div class="card gold-border">
+      {% set mode = auth_tab|default('login') %}
+      <div class="tab-bar" style="display:flex; width:100%; justify-content:space-between;">
+        <a href="{{ url_for('auth.login') }}" class="tab-btn {% if mode == 'login' %}active{% endif %}" style="flex:1; text-align:center;">Sign In</a>
+        <a href="{{ url_for('auth.forgot_password') }}" class="tab-btn {% if mode in ('forgot', 'reset') %}active{% endif %}" style="flex:1; text-align:center;">Recover Access</a>
+        <a href="{{ url_for('auth.register') }}" class="tab-btn" style="flex:1; text-align:center;">Register</a>
+      </div>
+
+      {% if mode == 'forgot' %}
+        <h2 style="margin-bottom:8px;">Forgot Password</h2>
+        <p class="text-muted" style="font-size:0.9rem; margin-bottom:20px;">
+          Enter your registered email to generate a time-limited single-use password recovery token.
+        </p>
+
+        {% if demo_reset_url %}
+          <div class="alert alert-info" style="flex-direction:column; align-items:flex-start; margin-bottom:18px;">
+            <strong>Local Demo Recovery Link Prepared</strong>
+            <span style="font-size:0.84rem;">Because no external SMTP mail server is attached in local mode, open your time-limited reset link directly:</span>
+            <a href="{{ demo_reset_url }}" class="btn btn-sm btn-primary" style="margin-top:6px;">Open Reset Form</a>
+          </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.forgot_password') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="form-group">
+            <label class="form-label" for="forgotEmail">Account Email</label>
+            <input class="form-control" id="forgotEmail" name="email" type="email" value="{{ email|default('') }}" required placeholder="student@university.edu" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Request Recovery Link</button>
+        </form>
+
+      {% elif mode == 'reset' %}
+        <h2 style="margin-bottom:8px;">Set New Password</h2>
+        <p class="text-muted" style="font-size:0.9rem; margin-bottom:20px;">Choose a strong new password (minimum 8 characters including a letter and a digit).</p>
+        <form method="POST" action="{{ url_for('auth.reset_password') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="token" value="{{ reset_token|default('') }}" />
+          <input type="hidden" name="email" value="{{ email|default('') }}" />
+          <div class="form-group">
+            <label class="form-label" for="newPw">New Password</label>
+            <input class="form-control" id="newPw" name="password" type="password" minlength="8" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirmPw">Confirm Password</label>
+            <input class="form-control" id="confirmPw" name="confirm_password" type="password" minlength="8" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Update Password</button>
+        </form>
+
+      {% else %}
+        <h2 style="margin-bottom:6px;">Welcome Back</h2>
+        <p class="text-muted" style="font-size:0.9rem; margin-bottom:22px;">
+          Sign in to access your scan dashboard, saved history, and scam reporting console.
+        </p>
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}" />
+          {% endif %}
+          <div class="form-group">
+            <label class="form-label" for="loginEmail">Email Address</label>
+            <input class="form-control" id="loginEmail" name="email" type="email" value="{{ email|default('') }}" required placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="form-label" for="loginPassword">Password</label>
+              <a href="{{ url_for('auth.forgot_password') }}" style="font-size:0.8rem; margin-bottom:7px;">Forgot password?</a>
+            </div>
+            <input class="form-control" id="loginPassword" name="password" type="password" required placeholder="Enter password" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In Securely</button>
+        </form>
+
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-subtle); font-size:0.84rem; color:var(--text-secondary);">
+          <div style="margin-bottom:8px;"><strong>Seeded Demo Credentials (Evaluation Only):</strong></div>
+          <div>Student: <code>student@verijob.demo</code> / <code>VeriJobDemo#2026</code></div>
+          <div>Admin: <code>admin@verijob.demo</code> / <code>VeriJobAdmin#2026</code></div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

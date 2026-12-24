@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Admin Security Control Center | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:38px;">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:24px;">
+      <div>
+        <span class="badge badge-gold" style="margin-bottom:8px;">Administrator Authorization Verified</span>
+        <h1 style="margin-bottom:4px;">Trust &amp; Safety Operations Console</h1>
+        <p class="text-muted" style="margin:0;">Moderate community reports, maintain verified employer records, oversee registered users, and audit platform analytics.</p>
+      </div>
+      <a href="{{ url_for('analysis.scanner_page') }}" class="btn btn-secondary">Open Scanner</a>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="grid-4" style="margin-bottom:26px;">
+      <div class="card stat-card">
+        <div class="metric-label">Registered Users</div>
+        <div class="metric-value">{{ kpis.total_users }}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="metric-label">Total Jobs Scanned</div>
+        <div class="metric-value text-blue">{{ kpis.total_scans }}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="metric-label">High-Risk Detections</div>
+        <div class="metric-value text-danger">{{ kpis.high_risk }}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="metric-label">Pending Moderation Reports</div>
+        <div class="metric-value text-warning">{{ kpis.pending_reports }}</div>
+      </div>
+    </div>
+
+    <!-- System Analytics Charts -->
+    <div class="grid-2" style="margin-bottom:28px;">
+      <div class="card">
+        <h3 style="margin-bottom:12px;">Platform Scan Risk Breakdown</h3>
+        <div style="height:240px;"><canvas id="adminRiskChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:12px;">Community Report Pipeline</h3>
+        <div style="height:240px;"><canvas id="adminReportChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Community Report Moderation Queue -->
+    <div id="moderation" class="card gold-border" style="margin-bottom:28px;">
+      <h3 style="margin-bottom:14px;">Community Fraud Report Moderation ({{ reports|length }})</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID &amp; Company</th>
+              <th>Reported Activity</th>
+              <th>Contact (Moderator View)</th>
+              <th>Status</th>
+              <th>Moderation Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rep in reports %}
+              <tr>
+                <td>
+                  <strong>#{{ rep.id }} &bull; {{ rep.company_name }}</strong>
+                  <div class="form-hint">{{ rep.job_title }} ({{ rep.incident_date }})</div>
+                </td>
+                <td style="max-width:300px; font-size:0.85rem;">
+                  {{ rep.description }}
+                  {% if rep.evidence_image %}
+                    <div style="margin-top:6px;">
+                      <a href="{{ url_for('admin.view_report_evidence', report_id=rep.id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">Inspect Screenshot</a>
+                    </div>
+                  {% endif %}
+                </td>
+                <td class="text-muted" style="font-size:0.84rem;">{{ rep.recruiter_contact or 'None' }}</td>
+                <td><span class="badge badge-{{ rep.status }}">{{ rep.status|upper }}</span></td>
+                <td style="min-width:250px;">
+                  <form method="POST" action="{{ url_for('admin.moderate_report', report_id=rep.id) }}" style="display:flex; flex-direction:column; gap:6px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input class="form-control" name="moderator_notes" value="{{ rep.moderator_notes or '' }}" placeholder="Moderator note..." style="padding:7px 10px; font-size:0.82rem;" />
+                    <label style="font-size:0.78rem; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
+                      <input type="checkbox" name="flag_company_suspicious" checked /> Flag company suspicious on approval
+                    </label>
+                    <div style="display:flex; gap:6px;">
+                      <button type="submit" name="action" value="approve" class="btn btn-sm btn-success" style="flex:1;">Approve</button>
+                      <button type="submit" name="action" value="reject" class="btn btn-sm btn-danger" style="flex:1;">Reject</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Manage Companies -->
+    <div id="companies" class="card" style="margin-bottom:28px;">
+      <h3 style="margin-bottom:14px;">Manage Company Intelligence Records</h3>
+      <form method="POST" action="{{ url_for('admin.save_company') }}" style="padding:16px; background:#0D1422; border-radius:12px; border:1px solid var(--border-subtle); margin-bottom:18px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">Company Name *</label>
+            <input class="form-control" name="name" required placeholder="e.g., Infosys Technologies" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Official Website</label>
+            <input class="form-control" name="official_website" placeholder="https://example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Official Domain</label>
+            <input class="form-control" name="official_domain" placeholder="example.com" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">HR Email</label>
+            <input class="form-control" name="hr_contact_email" placeholder="careers@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Verification Tier</label>
+            <select class="form-control" name="verification_status">
+              <option value="verified">Verified Information</option>
+              <option value="unverified">Unverified Information</option>
+              <option value="suspicious">Suspicious Indicators</option>
+              <option value="insufficient_info">Insufficient Information</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Evidence Notes</label>
+            <input class="form-control" name="verification_evidence" placeholder="Basis for verification status..." />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Add / Update Company Dossier</button>
+      </form>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Company</th><th>Domain</th><th>Status</th><th>Update Tier</th></tr>
+          </thead>
+          <tbody>
+            {% for comp in companies %}
+              <tr>
+                <td><strong>{{ comp.name }}</strong><div class="form-hint">{{ comp.verification_evidence[:80] if comp.verification_evidence else '' }}</div></td>
+                <td class="text-muted">{{ comp.official_domain or 'None' }}</td>
+                <td><span class="badge badge-{{ 'insufficient' if comp.verification_status == 'insufficient_info' else comp.verification_status }}">{{ comp.verification_status }}</span></td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin.save_company') }}" style="display:flex; gap:6px; align-items:center;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="company_id" value="{{ comp.id }}" />
+                    <input type="hidden" name="name" value="{{ comp.name }}" />
+                    <input type="hidden" name="official_website" value="{{ comp.official_website or '' }}" />
+                    <input type="hidden" name="official_domain" value="{{ comp.official_domain or '' }}" />
+                    <input type="hidden" name="hr_contact_email" value="{{ comp.hr_contact_email or '' }}" />
+                    <input type="hidden" name="industry" value="{{ comp.industry or '' }}" />
+                    <input type="hidden" name="verification_evidence" value="{{ comp.verification_evidence or '' }}" />
+                    <select class="form-control" name="verification_status" style="padding:6px 8px; font-size:0.82rem; width:155px;">
+                      <option value="verified" {% if comp.verification_status == 'verified' %}selected{% endif %}>verified</option>
+                      <option value="unverified" {% if comp.verification_status == 'unverified' %}selected{% endif %}>unverified</option>
+                      <option value="suspicious" {% if comp.verification_status == 'suspicious' %}selected{% endif %}>suspicious</option>
+                      <option value="insufficient_info" {% if comp.verification_status == 'insufficient_info' %}selected{% endif %}>insufficient_info</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-secondary">Save</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users & Job Records -->
+    <div class="grid-2">
+      <div id="users" class="card">
+        <h3 style="margin-bottom:14px;">Registered Users ({{ users|length }})</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>User</th><th>Role</th><th>State</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for u in users %}
+                <tr>
+                  <td><strong>{{ u.full_name }}</strong><div class="form-hint">{{ u.email }}</div></td>
+                  <td><span class="badge badge-info">{{ u.role }}</span></td>
+                  <td><span class="badge badge-{{ 'low' if u.is_active else 'high' }}">{{ 'Active' if u.is_active else 'Suspended' }}</span></td>
+                  <td>
+                    {% if u.id != current_user.id %}
+                      <form method="POST" action="{{ url_for('admin.toggle_user', user_id=u.id) }}" style="margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <button type="submit" class="btn btn-sm btn-ghost">{{ 'Suspend' if u.is_active else 'Activate' }}</button>
+                      </form>
+                    {% else %}
+                      <span class="form-hint">Current Session</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="jobs" class="card">
+        <h3 style="margin-bottom:14px;">Scanned Job Records ({{ jobs|length }})</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Job Title</th><th>Score</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for j in jobs %}
+                <tr>
+                  <td>
+                    <strong>{{ j.job_title }}</strong>
+                    <div class="form-hint">{{ j.company_name_input or 'Unspecified' }} &bull; {{ j.input_mode|upper }}</div>
+                  </td>
+                  <td>
+                    {% if j.scan_result %}
+                      <span class="badge badge-{{ j.scan_result.risk_level|lower }}">{{ j.scan_result.overall_risk_score }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="POST" action="{{ url_for('admin.delete_job_record', job_id=j.id) }}" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script id="adminChartData" type="application/json">{{ analytics|tojson }}</script>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

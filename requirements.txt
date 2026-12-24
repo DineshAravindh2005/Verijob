@@ -1,0 +1,32 @@
+# VERIJOB AI — Python Dependencies
+# Core Web Framework & ORM
+Flask>=3.1.0
+Flask-SQLAlchemy>=3.1.1
+SQLAlchemy>=2.0.30
+Werkzeug>=3.1.0
+python-dotenv>=1.0.1
+itsdangerous>=2.2.0
+email-validator>=2.2.0
+
+# MySQL Database Drivers
+PyMySQL>=1.1.1
+cryptography>=44.0.0
+
+# AI, NLP & Machine Learning
+scikit-learn>=1.5.0
+numpy>=1.26.0
+joblib>=1.4.0
+
+# Image Processing & OCR
+Pillow>=10.4.0
+opencv-python>=4.10.0
+torch==2.5.1
+torchvision==0.20.1
+easyocr>=1.7.1
+
+# Safe URL Inspection & HTML Parsing
+requests>=2.32.0
+beautifulsoup4>=4.12.3
+
+# Testing
+pytest>=8.3.0

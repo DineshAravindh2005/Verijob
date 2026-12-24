@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Scan History | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:42px;">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:24px;">
+      <div>
+        <span class="badge badge-info" style="margin-bottom:8px;">Audit Log</span>
+        <h1 style="margin-bottom:4px;">Your Job Verification History</h1>
+        <p class="text-muted" style="margin:0;">Filter past scans by title, risk band, or submission mode.</p>
+      </div>
+      <a href="{{ url_for('analysis.scanner_page') }}" class="btn btn-primary">+ New Job Scan</a>
+    </div>
+
+    <div class="card" style="margin-bottom:22px;">
+      <form method="GET" action="{{ url_for('dashboard.scan_history') }}" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <input class="form-control" name="q" value="{{ q|default('') }}" placeholder="Search job title or company name..." style="flex:1; min-width:220px;" />
+        <select class="form-control" name="risk_level" style="width:180px;">
+          <option value="">All Risk Bands</option>
+          <option value="High" {% if risk_filter == 'High' %}selected{% endif %}>High Risk (61&ndash;100)</option>
+          <option value="Medium" {% if risk_filter == 'Medium' %}selected{% endif %}>Medium Risk (31&ndash;60)</option>
+          <option value="Low" {% if risk_filter == 'Low' %}selected{% endif %}>Low Risk (0&ndash;30)</option>
+        </select>
+        <select class="form-control" name="input_mode" style="width:160px;">
+          <option value="">All Modes</option>
+          <option value="text" {% if mode_filter == 'text' %}selected{% endif %}>Text</option>
+          <option value="image" {% if mode_filter == 'image' %}selected{% endif %}>Image OCR</option>
+          <option value="url" {% if mode_filter == 'url' %}selected{% endif %}>URL</option>
+        </select>
+        <button type="submit" class="btn btn-secondary">Apply Filters</button>
+      </form>
+    </div>
+
+    <div class="card" style="padding:0; overflow:hidden;">
+      {% if entries %}
+        <div class="table-wrap" style="border:none;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Mode</th>
+                <th>Risk Score</th>
+                <th>Category</th>
+                <th>Scanned On</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in entries %}
+                <tr>
+                  <td><strong>{{ row.job_title }}</strong></td>
+                  <td class="text-muted">{{ row.company_name or 'Unspecified' }}</td>
+                  <td><span class="badge badge-info">{{ row.input_mode|upper }}</span></td>
+                  <td class="font-num"><strong>{{ row.risk_score }}/100</strong></td>
+                  <td><span class="badge badge-{{ row.risk_level|lower }}">{{ row.risk_level }}</span></td>
+                  <td class="text-muted">{{ row.viewed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                  <td>
+                    <div style="display:flex; gap:8px;">
+                      <a href="{{ url_for('analysis.view_result', scan_id=row.scan_result_id) }}" class="btn btn-sm btn-secondary">View</a>
+                      <form method="POST" action="{{ url_for('dashboard.delete_history_entry', history_id=row.id) }}" style="margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <button type="submit" class="btn btn-sm btn-ghost">Remove</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="padding:44px; text-align:center;">
+          <h3>No Scan History Found</h3>
+          <p class="text-muted">Run your first scan in the AI Job Scanner to build your audit trail.</p>
+          <a href="{{ url_for('analysis.scanner_page') }}" class="btn btn-primary">Launch Scanner</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
