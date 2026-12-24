@@ -285,23 +285,35 @@ a:hover {
   font-weight: 600;
 }
 
-/* --- Glass Cards, Icon Tiles & Luxury Surfaces --- */
+/* --- Glass Cards, Glossy Specular Bevels & Icon Tiles --- */
 .card {
   position: relative;
-  background: linear-gradient(165deg, rgba(25, 35, 54, 0.84), rgba(15, 22, 36, 0.90));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
+  --mx: 50%;
+  --my: 0%;
+  background:
+    radial-gradient(420px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.065), transparent 60%),
+    linear-gradient(160deg, rgba(28, 39, 61, 0.78), rgba(13, 20, 34, 0.88));
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.22);
   border-radius: var(--radius-lg);
   padding: 28px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--shadow-soft);
-  transition: border-color 0.28s ease, transform 0.28s ease, box-shadow 0.28s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    var(--shadow-soft);
+  transition: border-color 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
 }
 
 .card-hover:hover {
-  border-color: var(--border-gold);
+  border-color: rgba(214, 181, 109, 0.48);
+  border-top-color: rgba(243, 222, 170, 0.52);
   transform: translateY(-4px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 26px 60px rgba(2, 6, 23, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 28px 68px rgba(2, 6, 23, 0.78),
+    0 0 38px rgba(214, 181, 109, 0.12);
 }
 
 .card-solid {
@@ -310,6 +322,166 @@ a:hover {
 
 .gold-border {
   border-color: var(--border-gold);
+  border-top-color: rgba(243, 222, 170, 0.45);
+}
+
+/* --- 21st.dev Inspired Glossy Button Shell & Controls --- */
+.btn-glossy-shell {
+  display: inline-block;
+  position: relative;
+  padding: 1.5px;
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.34), rgba(214, 181, 109, 0.45) 48%, rgba(100, 140, 255, 0.34));
+  box-shadow: 0 16px 38px rgba(2, 6, 23, 0.65), 0 0 28px rgba(214, 181, 109, 0.14);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+}
+
+.btn-glossy-shell:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 46px rgba(2, 6, 23, 0.78), 0 0 36px rgba(214, 181, 109, 0.26);
+}
+
+.btn-glossy {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border-radius: 15.5px;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  letter-spacing: -0.01em;
+  color: #F8FAFC;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(11, 17, 30, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  transition: all 0.25s ease;
+}
+
+.btn-glossy::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 52% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.btn-glossy-gold {
+  color: #080D18;
+  background: linear-gradient(160deg, #FAF0D1 0%, #DFBF75 45%, #B88B35 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.72), inset 0 -2px 0 rgba(92, 65, 14, 0.35);
+}
+
+.btn-glossy-gold::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+}
+
+.btn-glossy-gold:hover {
+  color: #080D18;
+  filter: brightness(1.05);
+}
+
+.btn-glossy:hover {
+  color: var(--gold-light);
+}
+
+.btn-glossy-gold:hover {
+  color: #080D18;
+}
+
+.btn:focus-visible,
+.btn-glossy:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+/* --- Background Paths Animated Layer & Spring Typography --- */
+.bg-paths-layer,
+.bg-paths-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.bg-paths-ambient {
+  position: fixed;
+  opacity: 0.48;
+  z-index: -1;
+}
+
+.bg-paths-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes bgPathFlow {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.92;
+  }
+  100% {
+    stroke-dashoffset: var(--path-travel, 420px);
+    opacity: 0.42;
+  }
+}
+
+.hero-line {
+  display: block;
+}
+
+.spring-word {
+  display: inline-block;
+  margin-right: 0.28em;
+  white-space: nowrap;
+}
+
+.spring-word:last-child {
+  margin-right: 0;
+}
+
+.spring-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(38px);
+  animation: springRise 0.65s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+}
+
+@keyframes springRise {
+  0% {
+    opacity: 0;
+    transform: translateY(38px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spring-char {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .btn-primary::after,
+  .live-dot {
+    animation: none;
+  }
 }
 
 .icon-box {
@@ -643,14 +815,21 @@ a:hover {
 
 .hero-visual {
   position: relative;
+  --mx: 50%;
+  --my: 0%;
   border-radius: var(--radius-xl);
-  background: linear-gradient(165deg, rgba(21, 30, 46, 0.92), rgba(9, 14, 26, 0.96));
-  border: 1px solid rgba(214, 181, 109, 0.28);
+  background:
+    radial-gradient(460px circle at var(--mx) var(--my), rgba(214, 181, 109, 0.11), transparent 58%),
+    linear-gradient(165deg, rgba(24, 34, 54, 0.88), rgba(9, 14, 26, 0.94));
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-top-color: rgba(243, 222, 170, 0.42);
   padding: 20px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 32px 75px rgba(2, 6, 23, 0.78),
-    0 0 55px rgba(100, 140, 255, 0.10);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 32px 78px rgba(2, 6, 23, 0.82),
+    0 0 60px rgba(100, 140, 255, 0.12);
 }
 
 .hero-visual img {

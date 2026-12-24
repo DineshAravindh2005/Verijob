@@ -64,6 +64,7 @@
 
   <main>
     <section class="hero">
+      <div id="heroBgPaths" class="bg-paths-layer" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div>
           <div class="hero-kicker">
@@ -71,7 +72,7 @@
             AI-Powered Recruitment Cybersecurity Platform
           </div>
 
-          <h1 style="letter-spacing:-0.035em;">
+          <h1 style="letter-spacing:-0.035em;" data-spring-title="YOUR CAREER DESERVES|A SAFER START.">
             YOUR CAREER DESERVES<br>
             <span class="hero-gold-gradient">A SAFER START.</span>
           </h1>
@@ -80,24 +81,26 @@
             Intelligent recruitment verification powered by AI. Identify suspicious job offers before they put your money, identity, or career at risk.
           </p>
 
-          <div class="hero-actions">
-            <a href="/scanner" data-route="/scanner" class="btn btn-primary btn-lg">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 2L20 5.5V11.5C20 16.5 16.5 20.5 12 22C7.5 20.5 4 16.5 4 11.5V5.5L12 2Z"/>
-                <path d="M9 12l2 2 4-4"/>
-              </svg>
-              <span>Analyze a Job</span>
-              <svg class="arrow-shift" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-              </svg>
-            </a>
+          <div class="hero-actions" style="align-items:center;">
+            <div class="btn-glossy-shell">
+              <a href="/scanner" data-route="/scanner" class="btn-glossy btn-glossy-gold">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M12 2L20 5.5V11.5C20 16.5 16.5 20.5 12 22C7.5 20.5 4 16.5 4 11.5V5.5L12 2Z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+                <span>Analyze a Job</span>
+                <span class="arrow-shift">&rarr;</span>
+              </a>
+            </div>
 
-            <a href="#features" class="btn btn-secondary btn-lg">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-              </svg>
-              <span>Explore Platform</span>
-            </a>
+            <div class="btn-glossy-shell" style="background:linear-gradient(145deg, rgba(100,140,255,0.45), rgba(255,255,255,0.18));">
+              <a href="#features" class="btn-glossy">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                </svg>
+                <span>Explore Platform</span>
+              </a>
+            </div>
 
             <a href="/company-search" data-route="/company-search" class="btn btn-gold-outline btn-lg">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -382,9 +385,19 @@
             <h2 style="margin-bottom:8px;">Verify Before You Share Money or Identity</h2>
             <p class="text-muted" style="margin:0; max-width:560px;">Screen any job advertisement, screenshot, or URL in seconds with explainable AI indicators.</p>
           </div>
-          <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <a href="/scanner" data-route="/scanner" class="btn btn-primary btn-lg">Start Free Job Scan</a>
-            <a href="/login" data-route="/login" class="btn btn-secondary btn-lg">Sign In to Dashboard</a>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+            <span class="btn-glossy-shell">
+              <a href="/scanner" data-route="/scanner" class="btn btn-glossy btn-glossy-gold">
+                <span>Start Free Job Scan</span>
+                <span class="btn-glossy-arrow">&rarr;</span>
+              </a>
+            </span>
+            <span class="btn-glossy-shell">
+              <a href="/login" data-route="/login" class="btn btn-glossy">
+                <span>Sign In to Dashboard</span>
+                <span class="btn-glossy-arrow">&rarr;</span>
+              </a>
+            </span>
           </div>
         </div>
       </div>
@@ -443,6 +456,7 @@
   </footer>
 
   <script src="../static/js/main.js"></script>
+  <script src="../static/js/background_paths.js"></script>
   <script src="../static/js/home_hydrator.js"></script>
 </body>
 </html>

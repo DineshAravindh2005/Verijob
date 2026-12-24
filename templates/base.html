@@ -13,6 +13,7 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+  <div id="ambientBgPaths" class="bg-paths-ambient" aria-hidden="true"></div>
   {% if db_mode == 'sqlite_fallback' and not is_serverless %}
     <div class="system-banner">
       <div class="container">
@@ -144,6 +145,7 @@
   </footer>
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/background_paths.js') }}"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>
