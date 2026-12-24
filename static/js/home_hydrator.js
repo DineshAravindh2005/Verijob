@@ -54,7 +54,10 @@
         samplesEl.textContent = `Evaluated on ${stats.training_samples} benchmark samples`;
       }
 
-      if (isFlaskOrigin && stats.db_mode === "sqlite_fallback") {
+      const isLocalHost =
+        window.location.hostname === "127.0.0.1" ||
+        window.location.hostname === "localhost";
+      if (isFlaskOrigin && isLocalHost && stats.db_mode === "sqlite_fallback") {
         const banner = document.getElementById("dbPreviewBanner");
         if (banner) banner.classList.remove("hidden");
       }

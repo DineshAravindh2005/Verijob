@@ -13,10 +13,10 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body>
-  {% if db_mode == 'sqlite_fallback' %}
+  {% if db_mode == 'sqlite_fallback' and not is_serverless %}
     <div class="system-banner">
       <div class="container">
-        Local Preview Storage Active &mdash; MySQL credentials not configured yet. Import <code>database.sql</code> and set <code>.env</code> for full MySQL 8.0 persistence.
+        Local Preview Storage Active &mdash; Configure <code>DATABASE_URL</code> (Supabase) or <code>MYSQL_*</code> in <code>.env</code> for persistent database mode.
       </div>
     </div>
   {% endif %}

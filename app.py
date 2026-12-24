@@ -147,6 +147,7 @@ def create_app(config_object=Config, check_db: bool = False) -> Flask:
             "current_user": getattr(g, "current_user", None),
             "csrf_token": get_csrf_token,
             "db_mode": app.config.get("DB_MODE", "mysql"),
+            "is_serverless": bool(app.config.get("IS_SERVERLESS")),
         }
 
     @app.before_request
