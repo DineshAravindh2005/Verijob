@@ -1,4 +1,4 @@
-"""Idempotent demo data seeder for Supabase via PostgREST HTTPS API (sb_secret key)."""
+"""Idempotent reference data seeder for Supabase via PostgREST HTTPS API (zero default login accounts)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ load_dotenv(BASE_DIR / ".env")
 
 from ai_engine.risk_scoring import analyze_job_submission  # noqa: E402
 from models.company import normalize_company_name  # noqa: E402
+from utils.security import validate_email_input, validate_password_strength  # noqa: E402
 
 
 def _rest_headers(secret_key: str, return_repr: bool = True) -> dict[str, str]:
@@ -44,8 +45,59 @@ def _post_rows(base_url: str, secret_key: str, table: str, rows: list[dict] | di
     return resp.json()
 
 
+def _maybe_provision_admin_rest(url: str, secret: str) -> int | None:
+    """Provision an admin via Supabase REST ONLY if explicit env credentials are configured."""
+    admin_email = os.environ.get("VERIJOB_ADMIN_EMAIL", "").strip().lower()
+    admin_password = os.environ.get("VERIJOB_ADMIN_PASSWORD", "")
+    admin_name = os.environ.get("VERIJOB_ADMIN_NAME", "VERIJOB Administrator").strip()
+    if not admin_email or not admin_password:
+        return None
+    email_ok, normalized_email = validate_email_input(admin_email)
+    pw_ok, _err = validate_password_strength(admin_password)
+    if not email_ok or not pw_ok:
+        return None
+
+    existing = requests.get(
+        f"{url}/rest/v1/users?email=eq.{normalized_email}&select=id",
+        headers=_rest_headers(secret, return_repr=False),
+        timeout=10,
+    )
+    existing.raise_for_status()
+    rows = existing.json()
+    if rows:
+        return rows[0]["id"]
+
+    inserted = _post_rows(
+        url,
+        secret,
+        "users",
+        [
+            {
+                "full_name": admin_name[:120] or "VERIJOB Administrator",
+                "email": normalized_email,
+                "password_hash": generate_password_hash(admin_password),
+                "role": "admin",
+                "organization_or_college": "VERIJOB Trust & Safety Operations",
+                "is_active": True,
+            }
+        ],
+    )[0]
+    _post_rows(
+        url,
+        secret,
+        "admin",
+        {
+            "user_id": inserted["id"],
+            "admin_level": "super_admin",
+            "department": "Recruitment Threat Intelligence",
+            "last_action": "Provisioned administrator account",
+        },
+    )
+    return inserted["id"]
+
+
 def seed_supabase_via_rest() -> dict:
-    """Populate all 8 Supabase tables cleanly if users/companies are currently empty."""
+    """Populate baseline reference companies and benchmark scans without hardcoded user passwords."""
     url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
     project_id = os.environ.get("SUPABASE_PROJECT_ID", "").strip()
     if not url and project_id:
@@ -55,124 +107,18 @@ def seed_supabase_via_rest() -> dict:
     if not url or not secret:
         raise RuntimeError("Missing SUPABASE_URL or SUPABASE_SECRET_KEY in environment/.env")
 
-    existing_users = requests.get(
-        f"{url}/rest/v1/users?select=id,email&limit=10",
+    existing_companies = requests.get(
+        f"{url}/rest/v1/companies?select=id&limit=1",
         headers=_rest_headers(secret, return_repr=False),
         timeout=10,
     )
-    existing_users.raise_for_status()
-    existing_rows = existing_users.json()
-    if existing_rows:
-        existing_reports = requests.get(
-            f"{url}/rest/v1/community_reports?select=id&limit=1",
-            headers=_rest_headers(secret, return_repr=False),
-            timeout=10,
-        )
-        existing_reports.raise_for_status()
-        if existing_reports.json():
-            return {"seeded": False, "reason": "Supabase tables already contain data"}
-        # Finish seeding community_reports if partial run stopped at reports
-        admin_user = next((u for u in existing_rows if u["email"] == "admin@verijob.demo"), existing_rows[0])
-        student_user = next((u for u in existing_rows if u["email"] == "student@verijob.demo"), existing_rows[-1])
-        comps = requests.get(f"{url}/rest/v1/companies?select=id,name", headers=_rest_headers(secret, False), timeout=10).json()
-        comp_map = {c["name"]: c for c in comps}
-        scans = requests.get(f"{url}/rest/v1/scan_results?select=id&order=id.asc", headers=_rest_headers(secret, False), timeout=10).json()
-        scan_ids = [s["id"] for s in scans]
-        today = date.today()
-        _post_rows(
-            url,
-            secret,
-            "community_reports",
-            [
-                {
-                    "reporter_user_id": student_user["id"],
-                    "company_id": comp_map.get("GlobalApex Staffing Solutions", {}).get("id"),
-                    "scan_result_id": scan_ids[0] if scan_ids else None,
-                    "company_name": "GlobalApex Staffing Solutions",
-                    "job_title": "Urgent WFH Data Entry Operator",
-                    "recruiter_contact": "hr.globalapex.careers@gmail.com",
-                    "job_url": "http://bit.ly/globalapex-fast-hire",
-                    "description": "[DEMO REPORT] Recruiter requested Rs. 1,499 UPI fee for registration & portal ID before issuing an appointment letter.",
-                    "incident_date": (today - timedelta(days=4)).isoformat(),
-                    "status": "approved",
-                    "moderator_id": admin_user["id"],
-                    "moderator_notes": "Verified upfront fee evidence pattern during demo moderation.",
-                    "is_demo": True,
-                },
-                {
-                    "reporter_user_id": student_user["id"],
-                    "company_id": None,
-                    "scan_result_id": None,
-                    "company_name": "Zenith Remote Workforce",
-                    "job_title": "Freshers Cloud Support Trainee",
-                    "recruiter_contact": "+91-9876501234",
-                    "job_url": "",
-                    "description": "[DEMO REPORT] Demanded Rs. 2,500 laptop security deposit via PhonePe without holding any technical interview.",
-                    "incident_date": (today - timedelta(days=2)).isoformat(),
-                    "status": "approved",
-                    "moderator_id": admin_user["id"],
-                    "moderator_notes": "Confirmed advance-deposit scheme pattern.",
-                    "is_demo": True,
-                },
-                {
-                    "reporter_user_id": student_user["id"],
-                    "company_id": comp_map.get("Kinetix Mobility Studio", {}).get("id"),
-                    "scan_result_id": None,
-                    "company_name": "Kinetix Mobility Studio",
-                    "job_title": "Marketing Coordinator",
-                    "recruiter_contact": "talent.desk.temp@yahoo.com",
-                    "job_url": "",
-                    "description": "[DEMO PENDING] Unsolicited Yahoo email impersonating studio hiring team asking to join Telegram group.",
-                    "incident_date": (today - timedelta(days=1)).isoformat(),
-                    "status": "pending",
-                    "moderator_id": None,
-                    "moderator_notes": None,
-                    "is_demo": True,
-                },
-            ],
-        )
-        return {"seeded": True, "completed_reports": 3}
+    existing_companies.raise_for_status()
+    if existing_companies.json():
+        return {"seeded": False, "reason": "Supabase reference directory already initialized"}
 
-    # 1. Users + Admin
-    inserted_users = _post_rows(
-        url,
-        secret,
-        "users",
-        [
-            {
-                "full_name": "Aarav Nair (Demo Admin)",
-                "email": "admin@verijob.demo",
-                "password_hash": generate_password_hash("VeriJobAdmin#2026"),
-                "role": "admin",
-                "organization_or_college": "VERIJOB Trust & Safety Lab",
-                "is_active": True,
-            },
-            {
-                "full_name": "Priya Sharma (Demo Student)",
-                "email": "student@verijob.demo",
-                "password_hash": generate_password_hash("VeriJobDemo#2026"),
-                "role": "student",
-                "organization_or_college": "National Institute of Technology",
-                "is_active": True,
-            },
-        ],
-    )
-    admin_user = next(u for u in inserted_users if u["email"] == "admin@verijob.demo")
-    student_user = next(u for u in inserted_users if u["email"] == "student@verijob.demo")
+    admin_id = _maybe_provision_admin_rest(url, secret)
 
-    _post_rows(
-        url,
-        secret,
-        "admin",
-        {
-            "user_id": admin_user["id"],
-            "admin_level": "super_admin",
-            "department": "Recruitment Threat Intelligence",
-            "last_action": "Initialized Supabase demo environment",
-        },
-    )
-
-    # 2. Companies
+    # 1. Reference Companies
     inserted_companies = _post_rows(
         url,
         secret,
@@ -187,7 +133,7 @@ def seed_supabase_via_rest() -> dict:
                 "industry": "Cloud Data Engineering",
                 "headquarters": "Bengaluru, India",
                 "verification_status": "verified",
-                "verification_evidence": "[DEMO VERIFICATION RECORD] Corporate domain and careers email domain matched; zero fee complaints recorded.",
+                "verification_evidence": "[REFERENCE RECORD] Corporate domain and careers email domain matched; zero fee complaints recorded.",
                 "is_demo": True,
             },
             {
@@ -199,7 +145,7 @@ def seed_supabase_via_rest() -> dict:
                 "industry": "Enterprise Software",
                 "headquarters": "Hyderabad, India",
                 "verification_status": "verified",
-                "verification_evidence": "[DEMO VERIFICATION RECORD] University campus hiring partner profile verified.",
+                "verification_evidence": "[REFERENCE RECORD] University campus hiring partner profile verified.",
                 "is_demo": True,
             },
             {
@@ -211,7 +157,7 @@ def seed_supabase_via_rest() -> dict:
                 "industry": "Unverified Staffing",
                 "headquarters": "Unknown",
                 "verification_status": "suspicious",
-                "verification_evidence": "[DEMO ALERT] Repeated community reports of upfront registration fees via UPI and non-corporate Gmail recruiter accounts.",
+                "verification_evidence": "[REFERENCE ALERT] Repeated community reports of upfront registration fees via UPI and non-corporate Gmail recruiter accounts.",
                 "is_demo": True,
             },
             {
@@ -230,7 +176,7 @@ def seed_supabase_via_rest() -> dict:
     )
     comp_map = {c["name"]: c for c in inserted_companies}
 
-    # 3. Sample Scanned Job Listings + AI Results + Indicators + History
+    # 2. Public Benchmark Scanned Job Listings + AI Results
     sample_jobs = [
         {
             "company": comp_map["GlobalApex Staffing Solutions"],
@@ -283,7 +229,7 @@ def seed_supabase_via_rest() -> dict:
             secret,
             "job_listings",
             {
-                "user_id": student_user["id"],
+                "user_id": None,
                 "company_id": comp["id"],
                 "input_mode": item["input_mode"],
                 "job_title": item["job_title"],
@@ -312,7 +258,7 @@ def seed_supabase_via_rest() -> dict:
             "scan_results",
             {
                 "job_listing_id": listing_row["id"],
-                "user_id": student_user["id"],
+                "user_id": None,
                 "company_id": comp["id"],
                 "overall_risk_score": analysis["overall_risk_score"],
                 "risk_level": analysis["risk_level"],
@@ -346,22 +292,7 @@ def seed_supabase_via_rest() -> dict:
                 ],
             )
 
-        _post_rows(
-            url,
-            secret,
-            "scan_history",
-            {
-                "user_id": student_user["id"],
-                "scan_result_id": scan_row["id"],
-                "job_title": item["job_title"],
-                "company_name": comp["name"],
-                "input_mode": item["input_mode"],
-                "risk_score": analysis["overall_risk_score"],
-                "risk_level": analysis["risk_level"],
-            },
-        )
-
-    # 4. Community Reports
+    # 3. Reference Community Reports
     today = date.today()
     _post_rows(
         url,
@@ -369,44 +300,44 @@ def seed_supabase_via_rest() -> dict:
         "community_reports",
         [
             {
-                "reporter_user_id": student_user["id"],
+                "reporter_user_id": None,
                 "company_id": comp_map["GlobalApex Staffing Solutions"]["id"],
                 "scan_result_id": scan_ids[0],
                 "company_name": "GlobalApex Staffing Solutions",
                 "job_title": "Urgent WFH Data Entry Operator",
                 "recruiter_contact": "hr.globalapex.careers@gmail.com",
                 "job_url": "http://bit.ly/globalapex-fast-hire",
-                "description": "[DEMO REPORT] Recruiter requested Rs. 1,499 UPI fee for registration & portal ID before issuing an appointment letter.",
+                "description": "[SAMPLE RECORD] Recruiter requested Rs. 1,499 UPI fee for registration & portal ID before issuing an appointment letter.",
                 "incident_date": (today - timedelta(days=4)).isoformat(),
                 "status": "approved",
-                "moderator_id": admin_user["id"],
-                "moderator_notes": "Verified upfront fee evidence pattern during demo moderation.",
+                "moderator_id": admin_id,
+                "moderator_notes": "Verified upfront fee evidence pattern.",
                 "is_demo": True,
             },
             {
-                "reporter_user_id": student_user["id"],
+                "reporter_user_id": None,
                 "company_id": None,
                 "scan_result_id": None,
                 "company_name": "Zenith Remote Workforce",
                 "job_title": "Freshers Cloud Support Trainee",
                 "recruiter_contact": "+91-9876501234",
                 "job_url": "",
-                "description": "[DEMO REPORT] Demanded Rs. 2,500 laptop security deposit via PhonePe without holding any technical interview.",
+                "description": "[SAMPLE RECORD] Demanded Rs. 2,500 laptop security deposit via PhonePe without holding any technical interview.",
                 "incident_date": (today - timedelta(days=2)).isoformat(),
                 "status": "approved",
-                "moderator_id": admin_user["id"],
+                "moderator_id": admin_id,
                 "moderator_notes": "Confirmed advance-deposit scheme pattern.",
                 "is_demo": True,
             },
             {
-                "reporter_user_id": student_user["id"],
+                "reporter_user_id": None,
                 "company_id": comp_map["Kinetix Mobility Studio"]["id"],
                 "scan_result_id": None,
                 "company_name": "Kinetix Mobility Studio",
                 "job_title": "Marketing Coordinator",
                 "recruiter_contact": "talent.desk.temp@yahoo.com",
                 "job_url": "",
-                "description": "[DEMO PENDING] Unsolicited Yahoo email impersonating studio hiring team asking to join Telegram group.",
+                "description": "[SAMPLE PENDING] Unsolicited Yahoo email impersonating studio hiring team asking to join Telegram group.",
                 "incident_date": (today - timedelta(days=1)).isoformat(),
                 "status": "pending",
                 "moderator_id": None,

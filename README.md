@@ -67,7 +67,7 @@ verijob_ai/
      VERIJOB_STRICT_MYSQL=1
      ```
 
-> **Note:** On startup, `app.py` connects cleanly to MySQL (`mysql+pymysql://...`), ensures any ORM metadata aligns, and seeds clearly labeled evaluation demo accounts (`student@verijob.demo` / `VeriJobDemo#2026` and `admin@verijob.demo` / `VeriJobAdmin#2026`) when empty.
+> **Note:** On startup, `app.py` connects cleanly to your configured PostgreSQL/MySQL database, ensures ORM metadata aligns, and populates baseline reference Company Intelligence records without creating hardcoded user or admin login credentials. Use `/register` for student/job-seeker accounts and `python create_admin.py` (or `VERIJOB_ADMIN_EMAIL` / `VERIJOB_ADMIN_PASSWORD` env vars) to provision administrators securely.
 
 ---
 
@@ -104,8 +104,8 @@ verijob_ai/
 6. Open your browser to:
    - **Landing Page:** `http://127.0.0.1:5000/`
    - **AI Scanner:** `http://127.0.0.1:5000/scanner`
-   - **Login (Demo Student):** `student@verijob.demo` / `VeriJobDemo#2026`
-   - **Admin Console:** `admin@verijob.demo` / `VeriJobAdmin#2026`
+   - **Create Account:** `http://127.0.0.1:5000/register`
+   - **Provision Administrator (Optional CLI):** `python create_admin.py`
 
 ---
 

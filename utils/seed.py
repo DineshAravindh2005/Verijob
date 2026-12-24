@@ -1,7 +1,8 @@
-"""Database seeding helper inserting clearly labeled demo records on clean setup."""
+"""Database seeding helper inserting reference company profiles and baseline AI benchmarks without hardcoded login accounts."""
 
 from __future__ import annotations
 
+import os
 from datetime import date, timedelta
 
 from ai_engine.risk_scoring import analyze_job_submission
@@ -11,40 +12,41 @@ from models import (
     Company,
     JobListing,
     RiskIndicator,
-    ScanHistory,
     ScanResult,
     User,
     db,
     normalize_company_name,
 )
 from models.user import utc_now
+from utils.security import validate_email_input, validate_password_strength
 
 
-def seed_initial_data() -> dict:
-    """Populate initial demo accounts, company profiles, scans, and alerts idempotently."""
-    if User.query.count() > 0 or Company.query.count() > 0:
-        return {"seeded": False, "reason": "Database already initialized"}
+def provision_admin_from_env() -> User | None:
+    """Optionally create an initial admin ONLY when explicit env credentials are configured."""
+    admin_email = os.environ.get("VERIJOB_ADMIN_EMAIL", "").strip().lower()
+    admin_password = os.environ.get("VERIJOB_ADMIN_PASSWORD", "")
+    admin_name = os.environ.get("VERIJOB_ADMIN_NAME", "VERIJOB Administrator").strip()
+    if not admin_email or not admin_password:
+        return None
 
-    # 1. Create Demo Accounts (Clearly identified credentials in README for hackathon testing)
+    email_ok, normalized_email = validate_email_input(admin_email)
+    pw_ok, _err = validate_password_strength(admin_password)
+    if not email_ok or not pw_ok:
+        return None
+
+    existing = User.query.filter_by(email=normalized_email).first()
+    if existing:
+        return existing
+
     admin_user = User(
-        full_name="Aarav Nair (Demo Admin)",
-        email="admin@verijob.demo",
+        full_name=admin_name[:120] or "VERIJOB Administrator",
+        email=normalized_email,
         role="admin",
-        organization_or_college="VERIJOB Trust & Safety Lab",
+        organization_or_college="VERIJOB Trust & Safety Operations",
         is_active=True,
     )
-    admin_user.set_password("VeriJobAdmin#2026")
-
-    student_user = User(
-        full_name="Priya Sharma (Demo Student)",
-        email="student@verijob.demo",
-        role="student",
-        organization_or_college="National Institute of Technology",
-        is_active=True,
-    )
-    student_user.set_password("VeriJobDemo#2026")
-
-    db.session.add_all([admin_user, student_user])
+    admin_user.set_password(admin_password)
+    db.session.add(admin_user)
     db.session.flush()
 
     db.session.add(
@@ -52,12 +54,22 @@ def seed_initial_data() -> dict:
             user_id=admin_user.id,
             admin_level="super_admin",
             department="Recruitment Threat Intelligence",
-            last_action="Initialized demo environment",
+            last_action="Provisioned administrator account",
             last_action_at=utc_now(),
         )
     )
+    return admin_user
 
-    # 2. Sample Companies covering ALL 4 verification statuses cleanly
+
+def seed_initial_data() -> dict:
+    """Populate baseline company directory and public benchmark scans idempotently (no hardcoded user passwords)."""
+    if Company.query.count() > 0:
+        return {"seeded": False, "reason": "Database already initialized"}
+
+    admin_user = provision_admin_from_env()
+    admin_id = admin_user.id if admin_user else None
+
+    # 1. Baseline Company Intelligence Records covering all verification tiers
     companies = [
         Company(
             name="StackGrid Analytics Pvt. Ltd.",
@@ -122,10 +134,9 @@ def seed_initial_data() -> dict:
     db.session.flush()
     company_map = {c.name: c for c in companies}
 
-    # 3. Sample Scanned Job Listings (run through real AI engine!)
+    # 2. Public Benchmark Scanned Job Listings (anonymous, evaluated through real AI engine)
     sample_jobs = [
         {
-            "user": student_user,
             "company": company_map["GlobalApex Staffing Solutions"],
             "input_mode": "text",
             "job_title": "Urgent WFH Data Entry Operator (Direct Joining)",
@@ -140,7 +151,6 @@ def seed_initial_data() -> dict:
             ),
         },
         {
-            "user": student_user,
             "company": company_map["Kinetix Mobility Studio"],
             "input_mode": "text",
             "job_title": "Remote Marketing & Brand Intern",
@@ -154,7 +164,6 @@ def seed_initial_data() -> dict:
             ),
         },
         {
-            "user": student_user,
             "company": company_map["StackGrid Analytics Pvt. Ltd."],
             "input_mode": "text",
             "job_title": "Junior Python Backend Engineer",
@@ -174,7 +183,7 @@ def seed_initial_data() -> dict:
     for item in sample_jobs:
         comp = item["company"]
         listing = JobListing(
-            user_id=item["user"].id,
+            user_id=None,
             company_id=comp.id,
             input_mode=item["input_mode"],
             job_title=item["job_title"],
@@ -200,7 +209,7 @@ def seed_initial_data() -> dict:
 
         scan = ScanResult(
             job_listing_id=listing.id,
-            user_id=item["user"].id,
+            user_id=None,
             company_id=comp.id,
             overall_risk_score=analysis["overall_risk_score"],
             risk_level=analysis["risk_level"],
@@ -229,23 +238,11 @@ def seed_initial_data() -> dict:
                 )
             )
 
-        db.session.add(
-            ScanHistory(
-                user_id=item["user"].id,
-                scan_result_id=scan.id,
-                job_title=listing.job_title,
-                company_name=comp.name,
-                input_mode=listing.input_mode,
-                risk_score=scan.overall_risk_score,
-                risk_level=scan.risk_level,
-            )
-        )
-
-    # 4. Demo Community Reports (2 Approved, 1 Pending Moderation)
+    # 3. Sample Reference Community Alerts (2 Approved, 1 Pending Moderation)
     today = date.today()
     reports = [
         CommunityReport(
-            reporter_user_id=student_user.id,
+            reporter_user_id=None,
             company_id=company_map["GlobalApex Staffing Solutions"].id,
             scan_result_id=scan_ids[0],
             company_name="GlobalApex Staffing Solutions",
@@ -253,43 +250,43 @@ def seed_initial_data() -> dict:
             recruiter_contact="hr.globalapex.careers@gmail.com",
             job_url="http://bit.ly/globalapex-fast-hire",
             description=(
-                "[DEMO REPORT] Recruiter requested Rs. 1,499 UPI fee for registration & portal ID "
+                "[SAMPLE RECORD] Recruiter requested Rs. 1,499 UPI fee for registration & portal ID "
                 "before issuing an appointment letter."
             ),
             incident_date=today - timedelta(days=4),
             status="approved",
-            moderator_id=admin_user.id,
-            moderator_notes="Verified upfront fee evidence pattern during demo moderation.",
+            moderator_id=admin_id,
+            moderator_notes="Verified upfront fee evidence pattern.",
             reviewed_at=utc_now(),
             is_demo=True,
         ),
         CommunityReport(
-            reporter_user_id=student_user.id,
+            reporter_user_id=None,
             company_id=None,
             company_name="Zenith Remote Workforce",
             job_title="Freshers Cloud Support Trainee",
             recruiter_contact="+91-9876501234",
             job_url="",
             description=(
-                "[DEMO REPORT] Demanded Rs. 2,500 laptop security deposit via PhonePe without holding "
+                "[SAMPLE RECORD] Demanded Rs. 2,500 laptop security deposit via PhonePe without holding "
                 "any technical interview."
             ),
             incident_date=today - timedelta(days=2),
             status="approved",
-            moderator_id=admin_user.id,
+            moderator_id=admin_id,
             moderator_notes="Confirmed advance-deposit scheme pattern.",
             reviewed_at=utc_now(),
             is_demo=True,
         ),
         CommunityReport(
-            reporter_user_id=student_user.id,
+            reporter_user_id=None,
             company_id=company_map["Kinetix Mobility Studio"].id,
             company_name="Kinetix Mobility Studio",
             job_title="Marketing Coordinator",
             recruiter_contact="talent.desk.temp@yahoo.com",
             job_url="",
             description=(
-                "[DEMO PENDING] Unsolicited Yahoo email impersonating studio hiring team asking to join Telegram group."
+                "[SAMPLE PENDING] Unsolicited Yahoo email impersonating studio hiring team asking to join Telegram group."
             ),
             incident_date=today - timedelta(days=1),
             status="pending",

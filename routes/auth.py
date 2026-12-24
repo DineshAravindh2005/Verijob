@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from urllib.parse import urlparse
 
 from flask import (
     Blueprint,
+    current_app,
     flash,
     g,
     jsonify,
@@ -191,20 +193,25 @@ def forgot_password():
     email_raw = (request.form.get("email") or "").strip().lower()
     user = User.query.filter_by(email=email_raw).first()
 
-    demo_reset_url = None
+    expose_dev_link = bool(
+        current_app.config.get("TESTING")
+        or os.environ.get("VERIJOB_EXPOSE_DEV_RESET") == "1"
+    )
+    dev_reset_url = None
     if user and user.is_active:
         token = user.issue_reset_token(ttl_minutes=30)
         db.session.commit()
-        demo_reset_url = url_for("auth.reset_password", token=token, email=user.email, _external=False)
+        if expose_dev_link:
+            dev_reset_url = url_for("auth.reset_password", token=token, email=user.email, _external=False)
 
     flash(
-        "If an active account matches that email, a time-limited recovery link has been prepared.",
+        "If an active account matches that email, password recovery instructions have been issued.",
         "info",
     )
     return render_template(
         "login.html",
         auth_tab="forgot",
-        demo_reset_url=demo_reset_url,
+        dev_reset_url=dev_reset_url,
         email=email_raw,
     )
 

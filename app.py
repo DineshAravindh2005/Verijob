@@ -301,10 +301,10 @@ def create_app(config_object=Config, check_db: bool = False) -> Flask:
 
 
 def _ensure_serverless_schema_initialized(flask_app: Flask) -> None:
-    """Fast serverless cold-start check: skip DDL/seed when users table is already populated."""
+    """Fast serverless cold-start check: skip DDL/seed when companies table is already populated."""
     with flask_app.app_context():
         try:
-            row = db.session.execute(text("SELECT 1 FROM users LIMIT 1")).first()
+            row = db.session.execute(text("SELECT 1 FROM companies LIMIT 1")).first()
             if row is not None:
                 return
         except Exception:

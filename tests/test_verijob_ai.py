@@ -16,7 +16,7 @@ if str(VERIJOB_ROOT) not in sys.path:
 
 from app import create_app  # noqa: E402
 from config import TestingConfig  # noqa: E402
-from models import CommunityReport, Company, ScanHistory, ScanResult, User, db  # noqa: E402
+from models import AdminRecord, CommunityReport, Company, ScanHistory, ScanResult, User, db  # noqa: E402
 from models.report import mask_sensitive_contact  # noqa: E402
 from utils.seed import seed_initial_data  # noqa: E402
 from ai_engine.predict import clear_model_cache, predict_fraud_probability  # noqa: E402
@@ -26,11 +26,22 @@ from ai_engine.url_analyzer import analyze_url_structure, validate_safe_public_u
 
 @pytest.fixture()
 def app_ctx():
-    """Create isolated Flask app with seeded demo data per test."""
+    """Create isolated Flask app with test-only users and baseline company data."""
     test_app = create_app(TestingConfig)
     with test_app.app_context():
         db.create_all()
         seed_initial_data()
+        # Verify production seeder created zero default user/admin accounts
+        assert User.query.count() == 0
+
+        admin_user = User(full_name="Test Admin", email="test.admin@unit.local", role="admin", is_active=True)
+        admin_user.set_password("UnitAdmin#9876")
+        student_user = User(full_name="Test Student", email="test.student@unit.local", role="student", is_active=True)
+        student_user.set_password("UnitStudent#9876")
+        db.session.add_all([admin_user, student_user])
+        db.session.flush()
+        db.session.add(AdminRecord(user_id=admin_user.id, admin_level="super_admin", department="QA"))
+        db.session.commit()
         yield test_app
         db.session.remove()
         db.drop_all()
@@ -186,7 +197,7 @@ def test_rbac_blocks_student_from_admin_and_allows_admin(client):
     # Student login
     client.post(
         "/login",
-        data={"email": "student@verijob.demo", "password": "VeriJobDemo#2026"},
+        data={"email": "test.student@unit.local", "password": "UnitStudent#9876"},
         follow_redirects=True,
     )
     denied = client.get("/admin/dashboard")
@@ -200,7 +211,7 @@ def test_rbac_blocks_student_from_admin_and_allows_admin(client):
     # Admin login
     client.post(
         "/login",
-        data={"email": "admin@verijob.demo", "password": "VeriJobAdmin#2026"},
+        data={"email": "test.admin@unit.local", "password": "UnitAdmin#9876"},
         follow_redirects=True,
     )
     ok_admin = client.get("/admin/dashboard")
@@ -211,7 +222,7 @@ def test_rbac_blocks_student_from_admin_and_allows_admin(client):
 def test_end_to_end_scan_history_company_and_moderation(client, app_ctx):
     client.post(
         "/login",
-        data={"email": "student@verijob.demo", "password": "VeriJobDemo#2026"},
+        data={"email": "test.student@unit.local", "password": "UnitStudent#9876"},
     )
 
     # Submit scan via /analyze-job JSON API
@@ -266,7 +277,7 @@ def test_end_to_end_scan_history_company_and_moderation(client, app_ctx):
     # Admin moderates & approves report + flags company
     client.post(
         "/login",
-        data={"email": "admin@verijob.demo", "password": "VeriJobAdmin#2026"},
+        data={"email": "test.admin@unit.local", "password": "UnitAdmin#9876"},
     )
     with app_ctx.app_context():
         pending_rep = CommunityReport.query.filter_by(company_name="Phantom Staffing Co").first()
@@ -443,4 +454,22 @@ def test_vercel_supabase_pooler_sanitization_and_entrypoint(app_ctx, client, mon
     assert health["status"] == "ok"
     assert "runtime" in health and "pooler_mode" in health
     assert callable(vercel_entry.app)
+
+
+def test_production_hardening_no_demo_credentials_or_reset_leak(client, app_ctx, monkeypatch):
+    login_html = client.get("/login").get_data(as_text=True)
+    for forbidden in ("Seeded Demo Credentials", "verijob.demo", "VeriJobDemo", "VeriJobAdmin"):
+        assert forbidden not in login_html
+
+    # Ensure /forgot-password never renders reset tokens in HTML when TESTING=False
+    monkeypatch.delenv("VERIJOB_EXPOSE_DEV_RESET", raising=False)
+    app_ctx.config["TESTING"] = False
+    forgot_resp = client.post(
+        "/forgot-password",
+        data={"email": "test.student@unit.local"},
+        follow_redirects=True,
+    )
+    app_ctx.config["TESTING"] = True
+    forgot_html = forgot_resp.get_data(as_text=True)
+    assert "/reset-password?token=" not in forgot_html
 
