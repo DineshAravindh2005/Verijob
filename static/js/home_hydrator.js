@@ -6,9 +6,10 @@
   "use strict";
 
   const FLASK_ORIGIN = "http://127.0.0.1:5000";
-  const isFlaskOrigin =
-    window.location.protocol.startsWith("http") &&
-    window.location.port === "5000";
+  const isStaticLivePreview =
+    window.location.protocol === "file:" ||
+    window.location.port === "5500";
+  const isFlaskOrigin = !isStaticLivePreview;
 
   function resolveAppUrl(routePath) {
     if (!routePath) return FLASK_ORIGIN + "/";

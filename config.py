@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -13,21 +14,33 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+IS_SERVERLESS = (
+    os.environ.get("VERCEL") == "1"
+    or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") is not None
+    or not os.access(BASE_DIR, os.W_OK)
+)
+RUNTIME_WRITABLE_ROOT = (
+    Path(tempfile.gettempdir()) / "verijob_ai" if IS_SERVERLESS else BASE_DIR
+)
+
 
 def _load_or_create_secret_key(instance_dir: Path) -> str:
-    """Return environment SECRET_KEY or persist a strong local dev secret."""
+    """Return environment SECRET_KEY or persist a strong local dev secret safely."""
     env_secret = os.environ.get("SECRET_KEY", "").strip()
     if env_secret:
         return env_secret
-    instance_dir.mkdir(parents=True, exist_ok=True)
-    secret_file = instance_dir / ".secret_key"
-    if secret_file.exists():
-        stored = secret_file.read_text(encoding="utf-8").strip()
-        if len(stored) >= 32:
-            return stored
-    generated = secrets.token_hex(32)
-    secret_file.write_text(generated, encoding="utf-8")
-    return generated
+    try:
+        instance_dir.mkdir(parents=True, exist_ok=True)
+        secret_file = instance_dir / ".secret_key"
+        if secret_file.exists():
+            stored = secret_file.read_text(encoding="utf-8").strip()
+            if len(stored) >= 32:
+                return stored
+        generated = secrets.token_hex(32)
+        secret_file.write_text(generated, encoding="utf-8")
+        return generated
+    except OSError:
+        return secrets.token_hex(32)
 
 
 def build_mysql_uri() -> str:
@@ -54,8 +67,9 @@ class Config:
     APP_NAME = "VERIJOB AI"
     APP_TAGLINE = "Verify Before You Apply."
     BASE_DIR = BASE_DIR
-    INSTANCE_DIR = BASE_DIR / "instance"
-    UPLOAD_FOLDER = BASE_DIR / "uploads"
+    IS_SERVERLESS = IS_SERVERLESS
+    INSTANCE_DIR = RUNTIME_WRITABLE_ROOT / "instance"
+    UPLOAD_FOLDER = RUNTIME_WRITABLE_ROOT / "uploads"
     SCAN_UPLOAD_FOLDER = UPLOAD_FOLDER / "scans"
     REPORT_UPLOAD_FOLDER = UPLOAD_FOLDER / "reports"
     DATASET_PATH = BASE_DIR / "dataset" / "job_fraud_dataset.csv"

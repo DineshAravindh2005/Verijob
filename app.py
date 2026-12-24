@@ -14,7 +14,7 @@ from flask import Flask, flash, g, jsonify, redirect, render_template, request, 
 from sqlalchemy import create_engine, text  # noqa: E402
 from werkzeug.exceptions import RequestEntityTooLarge  # noqa: E402
 
-from config import Config  # noqa: E402
+from config import Config, IS_SERVERLESS  # noqa: E402
 from models import db  # noqa: E402
 from routes import register_blueprints  # noqa: E402
 from utils.security import (  # noqa: E402
@@ -35,6 +35,13 @@ def _resolve_active_database_uri(app: Flask) -> None:
     uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
     if not uri.startswith("mysql"):
         app.config["DB_MODE"] = "custom"
+        return
+
+    if app.config.get("IS_SERVERLESS") and ("@127.0.0.1:" in uri or "@localhost:" in uri):
+        fallback_path = Path(app.config["INSTANCE_DIR"]) / "verijob_local.db"
+        app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{fallback_path.as_posix()}"
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {}
+        app.config["DB_MODE"] = "sqlite_fallback"
         return
 
     try:
@@ -224,7 +231,14 @@ def create_app(config_object=Config, check_db: bool = False) -> Flask:
     return app
 
 
-app = create_app(check_db=False)
+app = create_app(check_db=IS_SERVERLESS)
+if IS_SERVERLESS:
+    with app.app_context():
+        try:
+            db.create_all()
+            seed_initial_data()
+        except Exception as exc:
+            print(f"[VERIJOB AI SERVERLESS INIT WARNING] {exc}")
 
 
 if __name__ == "__main__":

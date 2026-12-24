@@ -1,0 +1,9 @@
+# Optional Local Full OCR Dependencies (Install locally or on Docker/VM for EasyOCR image extraction)
+# On Windows CPU setups:
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-ocr.txt
+-r requirements.txt
+opencv-python>=4.10.0
+torch==2.5.1
+torchvision==0.20.1
+easyocr>=1.7.1

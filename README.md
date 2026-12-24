@@ -81,10 +81,16 @@ verijob_ai/
    .\.venv\Scripts\Activate.ps1
    ```
 3. Install Python dependencies:
-   ```powershell
-   pip install -r requirements.txt
-   ```
-   *(For CPU-only Windows setups, install PyTorch 2.5.1 CPU wheels before EasyOCR: `pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu`. If `opencv-python` is already installed and `easyocr` conflicts on `opencv-python-headless`, run `pip install easyocr --no-deps` followed by `pip install scikit-image python-bidi Shapely pyclipper ninja imageio tifffile lazy-loader`.)*
+   - **Core Web + ML + MySQL (matches Vercel deployment):**
+     ```powershell
+     pip install -r requirements.txt
+     ```
+   - **Full Local OCR Support (EasyOCR + PyTorch + OpenCV):**
+     ```powershell
+     pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+     pip install -r requirements-ocr.txt
+     ```
+     *(If `opencv-python` is already installed globally and `easyocr` conflicts on `opencv-python-headless`, run `pip install easyocr --no-deps` followed by `pip install scikit-image python-bidi Shapely pyclipper ninja imageio tifffile lazy-loader`.)*
 4. Generate/refresh the ML dataset & train the classifier artifact:
    ```powershell
    python -m dataset.build_dataset
@@ -103,10 +109,17 @@ verijob_ai/
 
 ---
 
-## 5. Running Automated Tests
+## 5. Deploying to Vercel
+
+- `requirements.txt` excludes `torch`, `torchvision`, `easyocr`, and `opencv-python` so the serverless function bundle stays well under Vercel's 500 MB ceiling while retaining the full **Scikit-learn TF-IDF ML fraud detector**.
+- `.python-version` pins Python `3.12`, and `vercel.json` + `.vercelignore` omit local caches (`uploads/`, `tests/`, `instance/`, `easyocr_models/`).
+- Set `SECRET_KEY` and `DATABASE_URL` (for a hosted MySQL provider such as Aiven/Railway/TiDB) inside Vercel **Project Settings &rarr; Environment Variables**; if no remote MySQL variable is set, the app safely falls back to `/tmp` preview storage.
+
+---
+
+## 6. Running Automated Tests
 
 ```powershell
 cd verijob_ai
 pytest tests/ -v
 ```
-"# verijob-ai" 

@@ -1,5 +1,8 @@
-# VERIJOB AI — Python Dependencies
-# Core Web Framework & ORM
+# VERIJOB AI — Core Production Dependencies (Serverless & Web Runtime < 250 MB)
+# Note: Heavy EasyOCR / PyTorch / OpenCV packages are separated into requirements-ocr.txt
+# so cloud serverless deployments (e.g. Vercel 500 MB limit) build cleanly while keeping
+# full Scikit-learn TF-IDF ML fraud classification active.
+
 Flask>=3.1.0
 Flask-SQLAlchemy>=3.1.1
 SQLAlchemy>=2.0.30
@@ -17,16 +20,7 @@ scikit-learn>=1.5.0
 numpy>=1.26.0
 joblib>=1.4.0
 
-# Image Processing & OCR
+# Image Validation & Safe URL Inspection
 Pillow>=10.4.0
-opencv-python>=4.10.0
-torch==2.5.1
-torchvision==0.20.1
-easyocr>=1.7.1
-
-# Safe URL Inspection & HTML Parsing
 requests>=2.32.0
 beautifulsoup4>=4.12.3
-
-# Testing
-pytest>=8.3.0

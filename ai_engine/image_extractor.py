@@ -7,7 +7,6 @@ import threading
 from pathlib import Path
 from typing import Any
 
-import cv2
 import numpy as np
 from PIL import Image
 
@@ -39,13 +38,15 @@ def _get_easyocr_reader():
 
 def _preprocess_for_ocr(image_path: Path) -> np.ndarray:
     """Validate image with Pillow, then enhance contrast cleanly for OCR."""
+    import cv2
+
     with Image.open(image_path) as pil_img:
         rgb_img = pil_img.convert("RGB")
         np_img = np.array(rgb_img)
 
     gray = cv2.cvtColor(np_img, cv2.COLOR_RGB2GRAY)
     # Upscale small flyers slightly so crisp text becomes legible to OCR
-    height, width = gray.shape
+    _height, width = gray.shape
     if width < 900:
         scale = min(2.0, 900.0 / max(1, width))
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
